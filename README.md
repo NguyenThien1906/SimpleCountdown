@@ -42,7 +42,7 @@ This application will be implemented as a lightweight Windows desktop and Androi
 
 ## Executables
 
-Executables are located in /src/dist.
+Executables are located in /dist.
 
 
 

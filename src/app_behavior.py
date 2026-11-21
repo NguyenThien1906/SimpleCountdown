@@ -12,6 +12,7 @@ from typing import Any, List, Optional, Tuple
 from assets import (
     Account,
     Assistant,
+    BuilderApprentice,
     BuilderBite,
     BuilderPotion,
     ClockTower,
@@ -25,6 +26,7 @@ from assets import (
 from dialogs import (
     AssignTimerDialog,
     AccountListDialog,
+    EditAccountNotesDialog,
     EditAssistantDialog,
     JSONInputDialog,
     TimerEditor,
@@ -42,6 +44,7 @@ class TimerUpdateController:
         self.overview = overview
         self._summary_base_tags: dict[str, Tuple[str, ...]] = {}
         self._unnoticed_timer_ids: set[str] = set()
+        self._unnoticed_boost_ids: set[str] = set()
         self._completion_flash_phase = False
         self._tick_count = 0
 
@@ -53,27 +56,29 @@ class TimerUpdateController:
         for timer_index, (timer_id, timer) in enumerate(overview._timer_items):
             previous_time_left = timer.actual_time_left
             timer.advance()
-            if previous_time_left > 0 and timer.actual_time_left == 0:
+            timer_completed_now = (
+                previous_time_left > 0 and timer.actual_time_left == 0
+            )
+            if timer_completed_now and overview.is_timer_section_tracked(timer):
                 timer_completed = True
                 self._unnoticed_timer_ids.add(timer_id)
                 overview.global_features.notify_timer_completed(timer)
             if (
-                not overview.low_power_mode
-                or timer.actual_time_left <= self.LOW_POWER_TIMER_THRESHOLD_SECONDS
+                not overview.settings.low_power_mode
+                or 0
+                < timer.actual_time_left
+                <= self.LOW_POWER_TIMER_THRESHOLD_SECONDS
+                or timer_completed_now
                 or timer_index % self.LOW_POWER_REFRESH_INTERVAL
                 == self._tick_count % self.LOW_POWER_REFRESH_INTERVAL
             ):
                 timer_ids_to_refresh.add(timer_id)
-        if timer_completed:
-            self._completion_flash_phase = True
-            self._flash_taskbar_until_foreground()
-        elif self._unnoticed_timer_ids:
-            self._completion_flash_phase = not self._completion_flash_phase
+        boost_completed = False
         for (
             item_id,
             assistant,
             account,
-            assistant_name,
+            _assistant_name,
             _eligible,
         ) in overview._assistant_items:
             previous_state = (
@@ -81,6 +86,7 @@ class TimerUpdateController:
                 getattr(assistant, "assigned", False),
                 getattr(assistant, "assigned_timer", None),
             )
+            previous_tracking_seconds = self.tracking_seconds(assistant)
             if (
                 not isinstance(assistant, ClockTower)
                 and assistant.assigned_timer is not None
@@ -95,9 +101,10 @@ class TimerUpdateController:
                 overview.tree.item(
                     item_id,
                     text=overview.timer_view.assistant_label(
-                        assistant_name, assistant
+                        _assistant_name, assistant
                     ),
                     values=overview.timer_view.assistant_values(assistant),
+                    tags=self.assistant_tags(item_id),
                 )
                 continue
             if isinstance(assistant, ClockTower):
@@ -110,15 +117,26 @@ class TimerUpdateController:
                 overview.timer_view.refresh_clock_tower_cooldown_row(assistant)
             elif assistant.cooldown > 0:
                 assistant.cooldown -= 1
-                if assistant.cooldown == 0 and (
-                    assistant.assigned
-                ):
+                if assistant.cooldown == 0 and assistant.assigned:
                     assistant.active = not assistant.active
                     assistant.cooldown = (
                         assistant.active_cooldown
                         if assistant.active
                         else assistant.inactive_cooldown
                     )
+            if (
+                overview.settings.track_boosts
+                and self.is_trackable_boost(assistant)
+                and previous_tracking_seconds > 0
+                and self.tracking_seconds(assistant) == 0
+                and (isinstance(assistant, ClockTower) or not assistant.assigned)
+                and overview.is_tree_item_section_tracked(item_id)
+            ):
+                self._unnoticed_boost_ids.add(item_id)
+                overview.global_features.notify_boost_completed(
+                    "Builder Base" if isinstance(assistant, ClockTower) else "Home Village"
+                )
+                boost_completed = True
             current_state = (
                 assistant.active,
                 getattr(assistant, "assigned", False),
@@ -129,10 +147,17 @@ class TimerUpdateController:
             overview.tree.item(
                 item_id,
                 text=overview.timer_view.assistant_label(
-                    assistant_name, assistant
+                    _assistant_name, assistant
                 ),
                 values=overview.timer_view.assistant_values(assistant),
+                tags=self.assistant_tags(item_id),
             )
+
+        if timer_completed or boost_completed:
+            self._completion_flash_phase = True
+            self._flash_taskbar_until_foreground()
+        elif self._has_unnoticed_notifications():
+            self._completion_flash_phase = not self._completion_flash_phase
         for account in overview.accounts:
             for potion, potion_name in (
                 (account.builder_potion, "Builder Potion"),
@@ -223,9 +248,45 @@ class TimerUpdateController:
         flash_window(ctypes.byref(info))
 
     def refresh_display(self, timer_ids: Optional[set[str]] = None) -> None:
+        tree_state = self._capture_tree_state()
         self.refresh_timer_end_times(timer_ids)
+        for item_id, assistant, *_ in self.overview._assistant_items:
+            self.overview.tree.item(
+                item_id,
+                values=self.overview.timer_view.assistant_values(assistant),
+                tags=self.assistant_tags(item_id),
+            )
+        for account in self.overview.accounts:
+            for potion, potion_name in (
+                (account.builder_potion, "Builder Potion"),
+                (account.builder_bite, "Builder Bite"),
+                (account.lab_potion, "Lab Potion"),
+                (account.study_soup, "Study Soup"),
+                (account.pet_potion, "Pet Potion"),
+            ):
+                self.overview.timer_view.refresh_potion_row(potion, potion_name)
+            self.overview.timer_view.refresh_clock_tower_cooldown_row(
+                account.clock_tower
+            )
         self.refresh_collapsed_summaries(timer_ids)
         self.update_summary()
+        self._restore_tree_state(tree_state)
+
+    def _capture_tree_state(self) -> dict[str, bool]:
+        tree = self.overview.tree
+        state: dict[str, bool] = {}
+        pending = list(tree.get_children())
+        while pending:
+            item_id = pending.pop()
+            state[item_id] = bool(tree.item(item_id, "open"))
+            pending.extend(tree.get_children(item_id))
+        return state
+
+    def _restore_tree_state(self, state: dict[str, bool]) -> None:
+        tree = self.overview.tree
+        for item_id, is_open in state.items():
+            if tree.exists(item_id):
+                tree.item(item_id, open=is_open)
 
     def refresh_timer_end_times(
         self, timer_ids: Optional[set[str]] = None
@@ -237,9 +298,25 @@ class TimerUpdateController:
             for timer_id, timer in overview._timer_items
             if timer.actual_time_left == 0
         }
-        had_unnoticed_timers = bool(self._unnoticed_timer_ids)
+        had_unnoticed_notifications = self._has_unnoticed_notifications()
         self._unnoticed_timer_ids.intersection_update(all_timer_ids & ended_ids)
-        if had_unnoticed_timers and not self._unnoticed_timer_ids:
+        timer_by_id = dict(overview._timer_items)
+        self._unnoticed_timer_ids = {
+            timer_id
+            for timer_id in self._unnoticed_timer_ids
+            if overview.is_timer_section_tracked(timer_by_id[timer_id])
+        }
+        assistant_ids = {item_id for item_id, *_ in overview._assistant_items}
+        self._unnoticed_boost_ids.intersection_update(assistant_ids)
+        self._unnoticed_boost_ids = {
+            item_id
+            for item_id in self._unnoticed_boost_ids
+            if overview.is_tree_item_section_tracked(item_id)
+        }
+        if (
+            had_unnoticed_notifications
+            and not self._has_unnoticed_notifications()
+        ):
             self._stop_taskbar_flash()
         summary_ids = {summary_item[0] for summary_item in overview._summary_items}
         self._summary_base_tags = {
@@ -266,6 +343,42 @@ class TimerUpdateController:
                 ),
                 tags=tags,
             )
+
+    def _has_unnoticed_notifications(self) -> bool:
+        return bool(self._unnoticed_timer_ids or self._unnoticed_boost_ids)
+
+    def assistant_tags(self, item_id: str) -> Tuple[str, ...]:
+        if item_id in self._unnoticed_boost_ids:
+            phase = "on" if self._completion_flash_phase else "off"
+            return (f"apprentice_flash_{phase}",)
+        assistant = next(
+            assistant
+            for row_id, assistant, *_ in self.overview._assistant_items
+            if row_id == item_id
+        )
+        tracking_seconds = self.tracking_seconds(assistant)
+        if (
+            self.overview.settings.track_boosts
+            and self.is_trackable_boost(assistant)
+            and tracking_seconds > 0
+        ):
+            return tuple(
+                tag.replace("timer_", "apprentice_", 1)
+                for tag in self.overview.timer_view.timer_tags(tracking_seconds)
+            )
+        return ("apprentice",)
+
+    @staticmethod
+    def tracking_seconds(assistant: Any) -> int:
+        if isinstance(assistant, ClockTower):
+            return assistant.recharge_cooldown
+        return assistant.cooldown
+
+    @staticmethod
+    def is_trackable_boost(assistant: Any) -> bool:
+        if isinstance(assistant, (BuilderApprentice, LabAssistant)):
+            return not assistant.active and not assistant.assigned
+        return True
 
     def sync_helper_timers(
         self, account: Account, helper: Helper, recalculate: bool = False
@@ -329,13 +442,24 @@ class TimerUpdateController:
         item_id = self.overview.tree.identify_row(event.y)
         if item_id in self._unnoticed_timer_ids:
             self._notice_completed_row(item_id)
+        elif item_id in self._unnoticed_boost_ids:
+            self._notice_boost_row(item_id)
 
     def _notice_completed_row(self, item_id: str) -> None:
         if item_id not in self._unnoticed_timer_ids:
             return
 
         self._unnoticed_timer_ids.remove(item_id)
-        if not self._unnoticed_timer_ids:
+        if not self._has_unnoticed_notifications():
+            self._stop_taskbar_flash()
+        self.refresh_display()
+
+    def _notice_boost_row(self, item_id: str) -> None:
+        if item_id not in self._unnoticed_boost_ids:
+            return
+
+        self._unnoticed_boost_ids.remove(item_id)
+        if not self._has_unnoticed_notifications():
             self._stop_taskbar_flash()
         self.refresh_display()
 
@@ -349,13 +473,51 @@ class TimerUpdateController:
         for item_id, label, timers in overview._summary_items:
             is_open = overview.tree.item(item_id, "open")
             visible_timers = overview.global_features.visible_timers(timers)
-            if not is_open and visible_timers:
-                shortest = min(
+            visible_timers = [
+                timer
+                for timer in visible_timers
+                if overview.is_timer_section_tracked(timer)
+            ]
+            boost_rows = self._boost_rows_for_summary(item_id)
+            unnoticed_boost_ids = boost_rows & self._unnoticed_boost_ids
+            if not is_open and (visible_timers or boost_rows):
+                shortest_timer = min(
                     visible_timers, key=lambda timer: timer.actual_time_left
+                ) if visible_timers else None
+                shortest_boost_id = min(
+                    boost_rows,
+                    key=lambda boost_id: next(
+                        self.tracking_seconds(assistant)
+                        for row_id, assistant, *_ in overview._assistant_items
+                        if row_id == boost_id
+                    ),
+                ) if boost_rows else None
+                shortest_timer_seconds = (
+                    shortest_timer.actual_time_left
+                    if shortest_timer is not None
+                    else float("inf")
+                )
+                shortest_boost_seconds = (
+                    next(
+                        self.tracking_seconds(assistant)
+                        for row_id, assistant, *_ in overview._assistant_items
+                        if row_id == shortest_boost_id
+                    )
+                    if shortest_boost_id is not None
+                    else float("inf")
+                )
+                shortest = (
+                    "timer",
+                    shortest_timer,
+                ) if shortest_timer_seconds <= shortest_boost_seconds else (
+                    "boost",
+                    shortest_boost_id,
                 )
                 if (
                     timer_ids is not None
-                    and timer_row_ids.get(id(shortest)) not in timer_ids
+                    and not unnoticed_boost_ids
+                    and shortest[0] == "timer"
+                    and timer_row_ids.get(id(shortest[1])) not in timer_ids
                 ):
                     continue
                 visible_timer_ids = {id(timer) for timer in visible_timers}
@@ -365,32 +527,109 @@ class TimerUpdateController:
                     if timer_id in self._unnoticed_timer_ids
                     and id(timer) in visible_timer_ids
                 }
+                unnoticed_count = len(unnoticed_ids) + len(unnoticed_boost_ids)
                 summary_label = (
-                    f"{label} ({len(unnoticed_ids)})" if unnoticed_ids else label
+                    f"{label} ({unnoticed_count})" if unnoticed_count else label
                 )
                 if item_id not in self._summary_base_tags:
                     self._summary_base_tags[item_id] = overview.tree.item(
                         item_id, "tags"
                     )
-                summary_tags = overview.timer_view.timer_summary_tags(
-                    shortest.actual_time_left
-                )
+                if shortest[0] == "boost":
+                    boost_id = shortest[1]
+                    boost = next(
+                        assistant
+                        for row_id, assistant, *_ in overview._assistant_items
+                        if row_id == boost_id
+                    )
+                    shortest_seconds = self.tracking_seconds(boost)
+                    summary_values = overview.timer_view.cooldown_values(
+                        shortest_seconds
+                    )
+                    summary_tags = overview.timer_view.timer_summary_tags(
+                        shortest_seconds
+                    )
+                    if boost_id in unnoticed_boost_ids:
+                        phase = "on" if self._completion_flash_phase else "off"
+                        summary_tags = (f"timer_complete_flash_{phase}",)
+                elif shortest[1] is None:
+                    phase = "on" if self._completion_flash_phase else "off"
+                    summary_tags = (f"timer_complete_flash_{phase}",)
+                    summary_values = ("", "", "")
+                else:
+                    shortest_timer = shortest[1]
+                    summary_tags = overview.timer_view.timer_summary_tags(
+                        shortest_timer.actual_time_left
+                    )
+                    summary_values = overview.timer_view.timer_values(shortest_timer)
                 overview.tree.item(
                     item_id,
                     text=summary_label,
-                    values=overview.timer_view.timer_values(shortest),
+                    values=self._summary_values_with_account_note(
+                        item_id, summary_values
+                    ),
                     tags=summary_tags,
                 )
-            elif timer_ids is None:
+            elif timer_ids is None or not overview.settings.track_boosts:
                 base_tags = self._summary_base_tags.pop(
                     item_id, overview.tree.item(item_id, "tags")
                 )
                 overview.tree.item(
                     item_id,
                     text=label,
-                    values=("", "", ""),
+                    values=self._summary_values_with_account_note(
+                        item_id, ("", "", "")
+                    ),
                     tags=base_tags,
                 )
+
+    def _summary_values_with_account_note(
+        self, item_id: str, values: Tuple[str, ...]
+    ) -> Tuple[str, ...]:
+        account = next(
+            (
+                account
+                for account in self.overview.accounts
+                if self.overview._account_rows.get(id(account)) == item_id
+            ),
+            None,
+        )
+        if account is None:
+            return values
+        return (*values, account.notes)
+
+    def _boost_rows_for_summary(self, summary_id: str) -> set[str]:
+        overview = self.overview
+        if not overview.settings.track_boosts:
+            return set()
+        assistant_rows = {
+            item_id: assistant
+            for item_id, assistant, *_ in overview._assistant_items
+        }
+        selected_village = overview.global_features.village_filter.get()
+        result = set()
+        for boost_id, assistant in assistant_rows.items():
+            current_id = boost_id
+            is_descendant = False
+            while current_id:
+                current_id = overview.tree.parent(current_id)
+                if current_id == summary_id:
+                    is_descendant = True
+                    break
+            if not is_descendant:
+                continue
+            village = "Builder Base" if isinstance(assistant, ClockTower) else "Home Village"
+            if selected_village == "Both" or selected_village == village:
+                if (
+                    self.is_trackable_boost(assistant)
+                    and overview.is_tree_item_section_tracked(boost_id)
+                    and (
+                        self.tracking_seconds(assistant) > 0
+                        or boost_id in self._unnoticed_boost_ids
+                    )
+                ):
+                    result.add(boost_id)
+        return result
 
     def update_summary(self) -> None:
         overview = self.overview
@@ -413,6 +652,17 @@ class TimerMouseControls:
         self._context_menu.add_command(
             label="Remove", command=self.remove_selected_timer
         )
+        self._timer_context_menu = tk.Menu(overview, tearoff=False)
+        self._timer_context_menu.add_command(
+            label="Edit", command=self.edit_selected_timer
+        )
+        self._timer_context_menu.add_command(
+            label="Remove", command=self.remove_selected_timer
+        )
+        self._village_context_menu = tk.Menu(overview, tearoff=False)
+        self._village_context_menu.add_command(
+            label="Disable Tracking", command=self.toggle_selected_section_tracking
+        )
         self._blank_context_menu = tk.Menu(overview, tearoff=False)
         self._blank_context_menu.add_command(
             label="Edit Account List", command=self.edit_account_list
@@ -420,6 +670,9 @@ class TimerMouseControls:
         self._account_context_menu = tk.Menu(overview, tearoff=False)
         self._account_context_menu.add_command(
             label="JSON Input", command=self.open_json_input
+        )
+        self._account_context_menu.add_command(
+            label="Edit Notes", command=self.edit_account_notes
         )
         self._category_context_menu = tk.Menu(overview, tearoff=False)
         self._category_context_menu.add_command(
@@ -432,6 +685,10 @@ class TimerMouseControls:
         self._category_context_menu.add_command(
             label="Edit Timer List", command=self.edit_selected_timer_list
         )
+        self._category_context_menu.add_separator()
+        self._category_context_menu.add_command(
+            label="Disable Tracking", command=self.toggle_selected_section_tracking
+        )
         self._lab_context_menu = tk.Menu(overview, tearoff=False)
         self._lab_context_menu.add_command(
             label="Lab Potion", command=self.potions.activate_lab_potion
@@ -443,6 +700,10 @@ class TimerMouseControls:
         self._lab_context_menu.add_command(
             label="Edit Timer List", command=self.edit_selected_timer_list
         )
+        self._lab_context_menu.add_separator()
+        self._lab_context_menu.add_command(
+            label="Disable Tracking", command=self.toggle_selected_section_tracking
+        )
         self._pet_context_menu = tk.Menu(overview, tearoff=False)
         self._pet_context_menu.add_command(
             label="Pet Potion", command=self.potions.activate_pet_potion
@@ -451,9 +712,17 @@ class TimerMouseControls:
         self._pet_context_menu.add_command(
             label="Edit Timer List", command=self.edit_selected_timer_list
         )
+        self._pet_context_menu.add_separator()
+        self._pet_context_menu.add_command(
+            label="Disable Tracking", command=self.toggle_selected_section_tracking
+        )
         self._builder_base_context_menu = tk.Menu(overview, tearoff=False)
         self._builder_base_context_menu.add_command(
             label="Edit Timer List", command=self.edit_selected_timer_list
+        )
+        self._builder_base_context_menu.add_separator()
+        self._builder_base_context_menu.add_command(
+            label="Disable Tracking", command=self.toggle_selected_section_tracking
         )
         self._clock_tower_context_menu = tk.Menu(overview, tearoff=False)
         self._clock_tower_context_menu.add_command(
@@ -488,21 +757,63 @@ class TimerMouseControls:
             self._account_context_account = account
             self._account_context_menu.tk_popup(event.x_root, event.y_root)
             return
+        village = next(
+            (
+                village_name
+                for (account_id, village_name), village_id
+                in overview._village_rows.items()
+                if village_id == item_id
+            ),
+            None,
+        )
+        if village is not None:
+            account = next(
+                account
+                for account in overview.accounts
+                if overview._village_rows.get((id(account), village)) == item_id
+            )
+            overview.tree.selection_set(item_id)
+            self._configure_tracking_menu(
+                self._village_context_menu, account, village, None
+            )
+            self._village_context_menu.tk_popup(event.x_root, event.y_root)
+            return
         if item_id in overview._building_category_accounts:
             overview.tree.selection_set(item_id)
+            account = overview._building_category_accounts[item_id]
+            self._configure_tracking_menu(
+                self._category_context_menu, account, "Home Village", "Building"
+            )
             self._category_context_menu.tk_popup(event.x_root, event.y_root)
             return
         if item_id in overview._lab_category_accounts:
             overview.tree.selection_set(item_id)
+            account = overview._lab_category_accounts[item_id]
+            village_name = "Home Village"
+            if item_id in overview._timer_list_categories:
+                village_name = overview._timer_list_categories[item_id][1]
+            self._configure_tracking_menu(
+                self._lab_context_menu, account, village_name, "Lab"
+            )
             self._lab_context_menu.tk_popup(event.x_root, event.y_root)
             return
         if item_id in overview._pet_category_accounts:
             overview.tree.selection_set(item_id)
+            account = overview._pet_category_accounts[item_id]
+            self._configure_tracking_menu(
+                self._pet_context_menu, account, "Home Village", "Pet"
+            )
             self._pet_context_menu.tk_popup(event.x_root, event.y_root)
             return
         category = overview._timer_list_categories.get(item_id)
         if category is not None and category[1] == "Builder Base":
             overview.tree.selection_set(item_id)
+            self._configure_tracking_menu(
+                self._builder_base_context_menu,
+                category[0],
+                category[1],
+                category[2],
+            )
             self._builder_base_context_menu.tk_popup(
                 event.x_root, event.y_root
             )
@@ -528,7 +839,6 @@ class TimerMouseControls:
                     else "normal"
                 ),
             )
-            self._clock_tower_context_menu.entryconfigure(1, state="normal")
             self._clock_tower_context_menu.tk_popup(event.x_root, event.y_root)
             return
         if assistant_row is not None:
@@ -541,13 +851,82 @@ class TimerMouseControls:
             timer_id == item_id for timer_id, _ in overview._timer_items
         ):
             overview.tree.selection_set(item_id)
-            self._context_menu.entryconfigure(
-                0, label="Edit", command=self.edit_selected_timer
-            )
-            self._context_menu.entryconfigure(1, state="normal")
+            self._timer_context_menu.tk_popup(event.x_root, event.y_root)
+            return
         else:
             return
         self._context_menu.tk_popup(event.x_root, event.y_root)
+
+    def _configure_tracking_menu(
+        self, menu: tk.Menu, account: Account, village: str, category: Optional[str]
+    ) -> None:
+        key = village if category is None else f"{village}/{category}"
+        menu.entryconfigure(
+            "end",
+            label=(
+                "Disable Tracking"
+                if account.section_tracking.get(key, True)
+                else "Enable Tracking"
+            ),
+        )
+
+    def toggle_selected_section_tracking(self) -> None:
+        overview = self.overview
+        selection = overview.tree.selection()
+        if not selection:
+            return
+        item_id = selection[0]
+        village = next(
+            (
+                village_name
+                for (_account_id, village_name), village_id
+                in overview._village_rows.items()
+                if village_id == item_id
+            ),
+            None,
+        )
+        category = overview._timer_list_categories.get(item_id)
+        if village is not None:
+            account = next(
+                account
+                for account in overview.accounts
+                if overview._village_rows.get((id(account), village)) == item_id
+            )
+            category_name = None
+        elif category is not None:
+            account, village, category_name = category
+        else:
+            return
+        key = village if category_name is None else f"{village}/{category_name}"
+        tracked = not account.section_tracking.get(key, True)
+        overview.set_section_tracking(account, village, category_name, tracked)
+        overview.tree.item(
+            item_id,
+            tags=overview.section_tags(account, village, category_name),
+        )
+        if not tracked:
+            disabled_timer_ids = {
+                timer_id
+                for timer_id, timer in overview._timer_items
+                if any(account_timer is timer for account_timer in account.timers)
+                and timer.village == village
+                and (category_name is None or timer.category == category_name)
+            }
+            overview._updates._unnoticed_timer_ids.difference_update(
+                disabled_timer_ids
+            )
+            disabled_boost_ids = {
+                item_id
+                for item_id, _assistant, *_ in overview._assistant_items
+                if not overview.is_tree_item_section_tracked(item_id)
+            }
+            overview._updates._unnoticed_boost_ids.difference_update(
+                disabled_boost_ids
+            )
+            if not overview._updates._has_unnoticed_notifications():
+                overview._updates._stop_taskbar_flash()
+        overview._updates.refresh_display()
+        overview.persist_accounts()
 
     def open_json_input(self) -> None:
         account = getattr(self, "_account_context_account", None)
@@ -559,6 +938,27 @@ class TimerMouseControls:
             lambda raw_text: self.overview.import_account_json(account, raw_text),
         )
 
+    def edit_account_notes(self) -> None:
+        account = getattr(self, "_account_context_account", None)
+        if account is None:
+            return
+
+        def save_notes(notes: str) -> None:
+            account.notes = notes
+            account_id = self.overview._account_rows[id(account)]
+            current_values = self.overview.tree.item(account_id, "values")
+            self.overview.tree.item(
+                account_id, values=(*current_values[:3], account.notes)
+            )
+            self.overview.persist_accounts()
+
+        EditAccountNotesDialog(
+            self.overview,
+            account.name,
+            account.notes,
+            save_notes,
+        )
+
     def edit_account_list(self) -> None:
         overview = self.overview
         AccountListDialog(
@@ -567,6 +967,7 @@ class TimerMouseControls:
             overview.add_account,
             overview.remove_account,
             overview.move_account,
+            overview.set_account_group,
         )
 
     def on_left_click(self, event: tk.Event) -> None:
@@ -610,8 +1011,13 @@ class TimerMouseControls:
                     )
             overview.timer_view.add_timer_row(category_id, timer)
             parent_id = overview.tree.parent(category_id)
+            summary_parent_ids = {category_id, parent_id}
+            while parent_id:
+                parent_id = overview.tree.parent(parent_id)
+                if parent_id:
+                    summary_parent_ids.add(parent_id)
             for item_id, _label, summary_timers in overview._summary_items:
-                if item_id in (category_id, parent_id):
+                if item_id in summary_parent_ids:
                     summary_timers.append(timer)
             overview._updates.refresh_timer_end_times()
             overview._updates.refresh_collapsed_summaries()
@@ -865,6 +1271,8 @@ class AssistantControls:
         if assistant_row is None:
             return
         _item_id, clock_tower, account, _name, _eligible = assistant_row
+        if not clock_tower.available:
+            return
         if clock_tower.active:
             clock_tower.cooldown += 30 * 60
         else:
@@ -885,7 +1293,11 @@ class AssistantControls:
 
     def assign_assistant(self, assistant: Helper, timer: Timer) -> None:
         overview = self.overview
-        if assistant.active or assistant.cooldown != 0 or assistant.assigned:
+        if (
+            assistant.active
+            or assistant.cooldown != 0
+            or assistant.assigned
+        ):
             return
         assistant.assigned_timer = timer
         assistant.assigned = True
@@ -971,13 +1383,9 @@ class AssistantControls:
                 )
             elif not assistant.active:
                 assistant.cooldown = 0
-            parent_id = overview.tree.parent(item_id)
-            if assistant.recharge_cooldown > 0:
-                overview.timer_view.show_clock_tower_cooldown_row(
-                    parent_id, assistant
-                )
-            else:
-                overview.timer_view.refresh_clock_tower_cooldown_row(assistant)
+            overview.timer_view.show_clock_tower_cooldown_row(
+                overview.tree.parent(item_id), assistant
+            )
         else:
             assistant.multiplier = multiplier
             assistant.assigned = assigned

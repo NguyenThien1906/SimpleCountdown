@@ -24,6 +24,8 @@ The application would have these primary features:
 * Additional in-game boosts.
 * Importing village export JSON into an existing account.
 
+
+
 Additional features are included, but not limited to:
 
 * Low-power mode.
@@ -56,6 +58,8 @@ Primary features:
 * ~~Notifications.~~
 * ~~Additional in-game boosts.~~
 * ~~Importing village export JSON into an existing account.~~
+
+
 
 Additional features are included, but not limited to:
 

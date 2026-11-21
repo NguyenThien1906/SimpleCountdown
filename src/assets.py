@@ -268,6 +268,7 @@ class LabAssistant(Assistant):
 class ClockTower(TimedBoost):
     active_cooldown_minutes: int = 30
     recharge_cooldown: int = 0
+    available: bool = True
 
     multiplier: int = field(default=9, init=False)
 
@@ -342,3 +343,6 @@ class Account:
     study_soup: StudySoup = field(default_factory=StudySoup)
     pet_potion: PetPotion = field(default_factory=PetPotion)
     tag: Optional[str] = None
+    group: Optional[str] = None
+    notes: str = ""
+    section_tracking: dict[str, bool] = field(default_factory=dict)

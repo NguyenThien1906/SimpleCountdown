@@ -151,6 +151,55 @@ class TimerEditor(TimeEditingBehavior, tk.Toplevel):
         self.destroy()
 
 
+class EditAccountNotesDialog(tk.Toplevel):
+    """Edit one account's notes with save and cancel actions."""
+
+    def __init__(
+        self,
+        master: tk.Misc,
+        account_name: str,
+        notes: str,
+        on_save: Callable[[str], None],
+    ) -> None:
+        super().__init__(master)
+        self.on_save = on_save
+        self.title(f"Edit Notes - {account_name}")
+        self.transient(master.winfo_toplevel())
+        self.resizable(False, False)
+
+        content = ttk.Frame(self, padding=18)
+        content.grid(row=0, column=0, sticky="nsew")
+        content.columnconfigure(0, weight=1)
+        ttk.Label(content, text="Notes").grid(row=0, column=0, sticky="w")
+        self.notes_var = tk.StringVar(value=notes)
+        self.notes_entry = ttk.Entry(content, textvariable=self.notes_var, width=48)
+        self.notes_entry.grid(row=1, column=0, sticky="ew", pady=(6, 0))
+        buttons = ttk.Frame(content)
+        buttons.grid(row=2, column=0, sticky="e", pady=(12, 0))
+        ttk.Button(buttons, text="Cancel", command=self.destroy).pack(
+            side="right", padx=(8, 0)
+        )
+        ttk.Button(buttons, text="Save", command=self._save).pack(side="right")
+        self.notes_entry.bind("<Return>", self._save_from_enter)
+        self.bind("<Escape>", lambda _event: self.destroy())
+
+        self.notes_entry.focus_set()
+        self.notes_entry.selection_range(0, tk.END)
+        self.grab_set()
+        self.update_idletasks()
+        x = master.winfo_rootx() + (master.winfo_width() - self.winfo_width()) // 2
+        y = master.winfo_rooty() + (master.winfo_height() - self.winfo_height()) // 2
+        self.geometry(f"+{x}+{y}")
+
+    def _save_from_enter(self, _event: tk.Event) -> str:
+        self._save()
+        return "break"
+
+    def _save(self) -> None:
+        self.on_save(self.notes_var.get())
+        self.destroy()
+
+
 class JSONInputDialog(tk.Toplevel):
     """Paste a village JSON export and apply it to an account."""
 
@@ -401,12 +450,14 @@ class AccountListDialog(tk.Toplevel):
         on_add: Callable[[str], Account],
         on_delete: Callable[[Account], None],
         on_move: Callable[[Account, int], None],
+        on_group: Callable[[Account, Optional[str]], None],
     ) -> None:
         super().__init__(master)
         self.accounts = list(accounts)
         self.on_add = on_add
         self.on_delete = on_delete
         self.on_move = on_move
+        self.on_group = on_group
         self.title("Edit Account List")
         self.transient(master.winfo_toplevel())
         self.resizable(False, False)
@@ -437,6 +488,14 @@ class AccountListDialog(tk.Toplevel):
             buttons, text="Delete", command=self._delete, state="disabled"
         )
         self.delete_button.pack(fill="x", pady=(0, 8))
+        self.group_button = ttk.Button(
+            buttons, text="Group", command=self._group, state="disabled"
+        )
+        self.group_button.pack(fill="x", pady=(0, 8))
+        self.ungroup_button = ttk.Button(
+            buttons, text="Ungroup", command=self._ungroup, state="disabled"
+        )
+        self.ungroup_button.pack(fill="x", pady=(0, 8))
         self.move_up_button = ttk.Button(
             buttons, text="Move Up", command=self._move_up, state="disabled"
         )
@@ -460,8 +519,13 @@ class AccountListDialog(tk.Toplevel):
     def _refresh_accounts(self) -> None:
         self.account_list.delete(0, tk.END)
         for account in self.accounts:
-            self.account_list.insert(tk.END, account.name)
+            label = account.name
+            if account.group:
+                label = f"{label}  [{account.group}]"
+            self.account_list.insert(tk.END, label)
         self.delete_button.configure(state="disabled")
+        self.group_button.configure(state="disabled")
+        self.ungroup_button.configure(state="disabled")
         self.move_up_button.configure(state="disabled")
         self.move_down_button.configure(state="disabled")
 
@@ -469,6 +533,11 @@ class AccountListDialog(tk.Toplevel):
         selection = self.account_list.curselection()
         self.delete_button.configure(
             state="normal" if selection else "disabled"
+        )
+        account = self.accounts[selection[0]] if selection else None
+        self.group_button.configure(state="normal" if account else "disabled")
+        self.ungroup_button.configure(
+            state="normal" if account and account.group else "disabled"
         )
         index = selection[0] if selection else -1
         self.move_up_button.configure(
@@ -506,6 +575,37 @@ class AccountListDialog(tk.Toplevel):
     def _move_up(self) -> None:
         self._move_selected(-1)
 
+    def _group(self) -> None:
+        selection = self.account_list.curselection()
+        if not selection:
+            return
+        account = self.accounts[selection[0]]
+        existing_groups = sorted(
+            {
+                other.group
+                for other in self.accounts
+                if other.group is not None
+            },
+            key=str.casefold,
+        )
+        AccountGroupDialog(
+            self,
+            existing_groups,
+            account.group,
+            lambda group: self._set_group(account, group),
+        )
+
+    def _set_group(self, account: Account, group: str) -> None:
+        self.on_group(account, group)
+        self._refresh_accounts()
+
+    def _ungroup(self) -> None:
+        selection = self.account_list.curselection()
+        if not selection:
+            return
+        self.on_group(self.accounts[selection[0]], None)
+        self._refresh_accounts()
+
     def _move_down(self) -> None:
         self._move_selected(1)
 
@@ -541,6 +641,82 @@ class AccountListDialog(tk.Toplevel):
         self.on_delete(account)
         self.accounts.pop(index)
         self._refresh_accounts()
+
+
+class AccountGroupDialog(tk.Toplevel):
+    """Choose an existing account group or create a new one."""
+
+    def __init__(
+        self,
+        master: tk.Misc,
+        groups: List[str],
+        current_group: Optional[str],
+        on_select: Callable[[str], None],
+    ) -> None:
+        super().__init__(master)
+        self.on_select = on_select
+        self.title("Account Group")
+        self.transient(master.winfo_toplevel())
+        self.resizable(False, False)
+        self.grab_set()
+
+        content = ttk.Frame(self, padding=18)
+        content.grid(row=0, column=0, sticky="nsew")
+        ttk.Label(content, text="Existing groups").grid(
+            row=0, column=0, sticky="w", pady=(0, 8)
+        )
+        self.group_list = tk.Listbox(
+            content,
+            height=min(max(len(groups), 3), 8),
+            width=34,
+            exportselection=False,
+        )
+        self.group_list.grid(row=1, column=0, columnspan=2, sticky="nsew")
+        for group in groups:
+            self.group_list.insert(tk.END, group)
+        if current_group in groups:
+            index = groups.index(current_group)
+            self.group_list.selection_set(index)
+            self.group_list.activate(index)
+
+        ttk.Label(content, text="Or create a new group").grid(
+            row=2, column=0, columnspan=2, sticky="w", pady=(14, 4)
+        )
+        self.new_group_var = tk.StringVar()
+        ttk.Entry(content, textvariable=self.new_group_var, width=34).grid(
+            row=3, column=0, columnspan=2, sticky="ew"
+        )
+        buttons = ttk.Frame(content)
+        buttons.grid(row=4, column=0, columnspan=2, sticky="e", pady=(14, 0))
+        ttk.Button(buttons, text="Cancel", command=self.destroy).pack(
+            side="right", padx=(8, 0)
+        )
+        ttk.Button(buttons, text="Select", command=self._select).pack(
+            side="right"
+        )
+        self.group_list.bind("<Double-1>", lambda _event: self._select())
+        self.bind("<Escape>", lambda _event: self.destroy())
+
+        self.update_idletasks()
+        x = master.winfo_rootx() + (master.winfo_width() - self.winfo_width()) // 2
+        y = master.winfo_rooty() + (master.winfo_height() - self.winfo_height()) // 2
+        self.geometry(f"+{x}+{y}")
+
+    def _select(self) -> None:
+        new_group = self.new_group_var.get().strip()
+        selection = self.group_list.curselection()
+        group = new_group or (
+            self.group_list.get(selection[0]) if selection else ""
+        )
+        if not group:
+            messagebox.showerror(
+                "Account Group",
+                "Select an existing group or enter a new name.",
+                parent=self,
+            )
+            return
+        self.on_select(group)
+        self.destroy()
 
 
 class AssignTimerDialog(tk.Toplevel):

@@ -1,0 +1,101 @@
+<mxfile host="app.diagrams.net" modified="2026-11-19T15:54:37.398+07:00" agent="Visual Studio Copilot" version="24.7.17" type="device">
+  <diagram id="simplecountdown-architecture" name="SimpleCountdown Architecture">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="SimpleCountdown - Python/Tkinter Code Structure" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#1f2937;" vertex="1" parent="1">
+          <mxGeometry x="40" y="25" width="700" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="subtitle" value="src/ overview | solid arrows = imports/dependencies | dashed arrows = inheritance/ownership" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontColor=#64748b;" vertex="1" parent="1">
+          <mxGeometry x="42" y="62" width="850" height="25" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="uiGroup" value="UI / APPLICATION" style="swimlane;html=1;rounded=1;horizontal=1;startSize=30;fillColor=#eff6ff;strokeColor=#60a5fa;fontStyle=1;fontColor=#1e3a8a;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="480" height="430" as="geometry"/>
+        </mxCell>
+        <mxCell id="behaviorGroup" value="CONTROLLERS / BEHAVIOR" style="swimlane;html=1;rounded=1;horizontal=1;startSize=30;fillColor=#f5f3ff;strokeColor=#a78bfa;fontStyle=1;fontColor=#4c1d95;" vertex="1" parent="1">
+          <mxGeometry x="550" y="110" width="500" height="430" as="geometry"/>
+        </mxCell>
+        <mxCell id="domainGroup" value="DOMAIN MODEL" style="swimlane;html=1;rounded=1;horizontal=1;startSize=30;fillColor=#ecfdf5;strokeColor=#34d399;fontStyle=1;fontColor=#065f46;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="110" width="480" height="430" as="geometry"/>
+        </mxCell>
+        <mxCell id="dataGroup" value="DATA / INTEGRATION" style="swimlane;html=1;rounded=1;horizontal=1;startSize=30;fillColor=#fff7ed;strokeColor=#fb923c;fontStyle=1;fontColor=#9a3412;" vertex="1" parent="1">
+          <mxGeometry x="40" y="580" width="1520" height="300" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="app" value="&lt;b&gt;app.py&lt;/b&gt;&lt;br&gt;TimerApp&lt;br&gt;TimerTreeView&lt;br&gt;main()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;spacing=8;" vertex="1" parent="uiGroup">
+          <mxGeometry x="25" y="55" width="205" height="105" as="geometry"/>
+        </mxCell>
+        <mxCell id="global" value="&lt;b&gt;global_features.py&lt;/b&gt;&lt;br&gt;GlobalFeatures&lt;br&gt;TreeCollapseControl&lt;br&gt;VillageFilterControl" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;spacing=8;" vertex="1" parent="uiGroup">
+          <mxGeometry x="250" y="55" width="205" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="dialogs" value="&lt;b&gt;dialogs.py&lt;/b&gt;&lt;br&gt;TimerEditor&lt;br&gt;JSONInputDialog&lt;br&gt;TimerListDialog&lt;br&gt;AccountListDialog&lt;br&gt;AssignTimerDialog&lt;br&gt;EditAssistantDialog" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;spacing=8;" vertex="1" parent="uiGroup">
+          <mxGeometry x="25" y="190" width="205" height="145" as="geometry"/>
+        </mxCell>
+        <mxCell id="settings" value="&lt;b&gt;settings.py&lt;/b&gt;&lt;br&gt;SettingsDialog&lt;br&gt;_ToggleSwitch" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;spacing=8;" vertex="1" parent="uiGroup">
+          <mxGeometry x="250" y="205" width="205" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="tk" value="Tkinter UI&lt;br&gt;Treeview / Toplevel / ttk" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#93c5fd;fontColor=#1e3a8a;spacing=8;dashed=1;" vertex="1" parent="uiGroup">
+          <mxGeometry x="100" y="355" width="255" height="55" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="appBehavior" value="&lt;b&gt;app_behavior.py&lt;/b&gt;&lt;br&gt;TimerUpdateController&lt;br&gt;TimerMouseControls&lt;br&gt;AssistantControls&lt;br&gt;PotionControls" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#7c3aed;fontColor=#4c1d95;spacing=8;" vertex="1" parent="behaviorGroup">
+          <mxGeometry x="25" y="55" width="220" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="timerBehavior" value="&lt;b&gt;timer_behavior.py&lt;/b&gt;&lt;br&gt;VillageControl&lt;br&gt;HomeVillageControl&lt;br&gt;BuilderBaseControl&lt;br&gt;TimerCategoryControl + categories" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#7c3aed;fontColor=#4c1d95;spacing=8;" vertex="1" parent="behaviorGroup">
+          <mxGeometry x="270" y="55" width="205" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="patterns" value="Patterns&lt;br&gt;Strategy + Composite&lt;br&gt;controller-driven updates" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f3ff;strokeColor=#c4b5fd;fontColor=#4c1d95;spacing=8;dashed=1;" vertex="1" parent="behaviorGroup">
+          <mxGeometry x="105" y="235" width="270" height="75" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="assets" value="&lt;b&gt;assets.py&lt;/b&gt;&lt;br&gt;Timer&lt;br&gt;Account&lt;br&gt;Helper (ABC)&lt;br&gt;Assistant / TimedBoost&lt;br&gt;ClockTower, potions, assistants" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d1fae5;strokeColor=#059669;fontColor=#065f46;spacing=8;" vertex="1" parent="domainGroup">
+          <mxGeometry x="25" y="55" width="205" height="145" as="geometry"/>
+        </mxCell>
+        <mxCell id="inheritance" value="Domain inheritance&lt;br&gt;Helper&lt;br&gt;├─ Assistant&lt;br&gt;└─ TimedBoost&lt;br&gt;Account owns timers/helpers" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ecfdf5;strokeColor=#6ee7b7;fontColor=#065f46;spacing=8;dashed=1;" vertex="1" parent="domainGroup">
+          <mxGeometry x="255" y="55" width="195" height="145" as="geometry"/>
+        </mxCell>
+        <mxCell id="timerFlow" value="Timer lifecycle&lt;br&gt;advance() -&gt; sync_helper() -&gt; recalculate_actual_time_left()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ecfdf5;strokeColor=#6ee7b7;fontColor=#065f46;spacing=8;dashed=1;" vertex="1" parent="domainGroup">
+          <mxGeometry x="80" y="245" width="320" height="75" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="data" value="&lt;b&gt;data.py&lt;/b&gt;&lt;br&gt;AppSettings&lt;br&gt;load/save accounts and settings&lt;br&gt;restore/synchronize cooldowns" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#ea580c;fontColor=#9a3412;spacing=8;" vertex="1" parent="dataGroup">
+          <mxGeometry x="25" y="55" width="250" height="105" as="geometry"/>
+        </mxCell>
+        <mxCell id="translation" value="&lt;b&gt;data_translation.py&lt;/b&gt;&lt;br&gt;JSON/API translation&lt;br&gt;extract_timers_from_json()&lt;br&gt;translate village data / IDs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#ea580c;fontColor=#9a3412;spacing=8;" vertex="1" parent="dataGroup">
+          <mxGeometry x="300" y="55" width="250" height="105" as="geometry"/>
+        </mxCell>
+        <mxCell id="jsonFiles" value="JSON files&lt;br&gt;data.json&lt;br&gt;data_id.json&lt;br&gt;raw_data.json" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#fdba74;fontColor=#9a3412;spacing=8;dashed=1;" vertex="1" parent="dataGroup">
+          <mxGeometry x="575" y="55" width="180" height="105" as="geometry"/>
+        </mxCell>
+        <mxCell id="entry" value="&lt;b&gt;Runtime flow&lt;/b&gt;&lt;br&gt;main() -&gt; TimerApp&lt;br&gt;load JSON -&gt; populate tree&lt;br&gt;tick every second -&gt; persist" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#fb923c;fontColor=#9a3412;spacing=8;" vertex="1" parent="dataGroup">
+          <mxGeometry x="785" y="55" width="250" height="105" as="geometry"/>
+        </mxCell>
+        <mxCell id="notes" value="&lt;b&gt;Supporting files&lt;/b&gt;&lt;br&gt;SimpleCountdown.spec (packaging)&lt;br&gt;code_report.md (architecture notes)&lt;br&gt;build/ and dist/ are generated artifacts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#fdba74;fontColor=#9a3412;spacing=8;dashed=1;" vertex="1" parent="dataGroup">
+          <mxGeometry x="1065" y="55" width="300" height="105" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e1" value="starts" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#2563eb;endArrow=block;" edge="1" parent="1" source="app" target="appBehavior"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;endArrow=block;" edge="1" parent="1" source="app" target="assets"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;endArrow=block;" edge="1" parent="1" source="app" target="data"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="translates input" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;endArrow=block;" edge="1" parent="1" source="app" target="translation"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" value="renders" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;endArrow=block;" edge="1" parent="1" source="app" target="global"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" value="opens" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;endArrow=block;" edge="1" parent="1" source="global" target="settings"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" value="opens dialogs" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7c3aed;endArrow=block;" edge="1" parent="1" source="appBehavior" target="dialogs"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" value="controls" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7c3aed;endArrow=block;" edge="1" parent="1" source="appBehavior" target="app"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e9" value="populates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7c3aed;endArrow=block;" edge="1" parent="1" source="timerBehavior" target="app"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e10" value="models" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;endArrow=block;" edge="1" parent="1" source="timerBehavior" target="assets"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e11" value="updates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;endArrow=block;" edge="1" parent="1" source="appBehavior" target="assets"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e12" value="load/save" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ea580c;endArrow=block;" edge="1" parent="1" source="data" target="assets"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e13" value="reads/writes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ea580c;endArrow=block;" edge="1" parent="1" source="data" target="jsonFiles"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e14" value="reads" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#ea580c;endArrow=block;" edge="1" parent="1" source="translation" target="jsonFiles"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e15" value="runtime loop" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9a3412;endArrow=block;" edge="1" parent="1" source="entry" target="app"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e16" value="inherits" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#64748b;endArrow=block;" edge="1" parent="1" source="inheritance" target="assets"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e17" value="uses Tk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#93c5fd;endArrow=block;" edge="1" parent="1" source="app" target="tk"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e18" value="uses Tk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#93c5fd;endArrow=block;" edge="1" parent="1" source="dialogs" target="tk"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e19" value="uses Tk" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#93c5fd;endArrow=block;" edge="1" parent="1" source="settings" target="tk"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

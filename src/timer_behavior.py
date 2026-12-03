@@ -55,13 +55,14 @@ class HomeVillageBuilding(TimerCategoryControl):
         timers: list[Timer],
     ) -> None:
         overview._building_category_accounts[category_id] = account
-        overview.timer_view.add_assistant_row(
-            category_id,
-            account,
-            account.builder_apprentice,
-            "Builder Apprentice",
-            timers,
-        )
+        if account.builder_apprentice is not None:
+            overview.timer_view.add_assistant_row(
+                category_id,
+                account,
+                account.builder_apprentice,
+                "Builder Apprentice",
+                timers,
+            )
 
 
 class HomeVillageLab(TimerCategoryControl):

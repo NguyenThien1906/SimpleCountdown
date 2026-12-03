@@ -20,7 +20,7 @@ Retrieving synchronized data in `\\\\\\\_populate()` connects to multiple types 
 
 
 
-#### `behaviors.py`: Timer Update Behaviors
+#### `behaviors/behaviors.py`: Timer Update Behaviors
 
 **Design patterns: Strategy + Composite**
 

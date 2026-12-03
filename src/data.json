@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 [
   {
     "name": "Main account",
@@ -111,5 +112,113 @@
       }
     },
     "tag": "#Y20QV9PLC"
+=======
+{
+  "accounts": [
+    {
+      "name": "test",
+      "saved_at": 1796220446.554934,
+      "notes": "",
+      "Home Village": {
+        "tracking": true,
+        "Building": {
+          "tracking": true,
+          "timers": [
+            {
+              "name": "Laboratory",
+              "end_at": 1796354117.927934
+            },
+            {
+              "name": "Army Camp",
+              "end_at": 1796374517.927934
+            },
+            {
+              "name": "Dark Barracks",
+              "end_at": 1796352714.927934
+            },
+            {
+              "name": "Army Camp",
+              "end_at": 1796220446.554934
+            }
+          ],
+          "builder_potion": {
+            "active": false,
+            "ends_at": 1796220446.554934
+          },
+          "builder_bite": {
+            "active": false,
+            "ends_at": 1796220446.554934
+          }
+        },
+        "Lab": {
+          "tracking": true,
+          "timers": [
+            {
+              "name": "Rage Spell Research",
+              "end_at": 1796224252.927934
+            }
+          ],
+          "lab_assistant": {
+            "active": false,
+            "assigned": false,
+            "ends_at": 1796266431.927934,
+            "multiplier": 1
+          },
+          "lab_potion": {
+            "active": false,
+            "ends_at": 1796220446.554934
+          },
+          "study_soup": {
+            "active": false,
+            "ends_at": 1796220446.554934
+          }
+        },
+        "Pet": {
+          "tracking": true,
+          "timers": [],
+          "pet_potion": {
+            "active": false,
+            "ends_at": 1796220446.554934
+          }
+        }
+      },
+      "Builder Base": {
+        "tracking": true,
+        "clock_tower": {
+          "available": true,
+          "active": false,
+          "ends_at": 1796220446.554934,
+          "recharge_ends_at": 1796220446.554934,
+          "active_cooldown_minutes": 14
+        },
+        "Building": {
+          "tracking": true,
+          "timers": [
+            {
+              "name": "Clock Tower",
+              "end_at": 1796220446.554934
+            }
+          ]
+        },
+        "Lab": {
+          "tracking": true,
+          "timers": [
+            {
+              "name": "Free Lab",
+              "end_at": 1796220446.554934
+            }
+          ]
+        }
+      },
+      "tag": "#R9Y22GGGV"
+    }
+  ],
+  "settings": {
+    "dark_mode": true,
+    "track_boosts": true,
+    "show_precalculated_durations": true,
+    "show_full_durations": true,
+    "low_power_mode": false
+>>>>>>> Stashed changes
   }
 ]

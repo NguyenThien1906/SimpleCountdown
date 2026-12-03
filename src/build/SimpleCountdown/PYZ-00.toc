@@ -28,10 +28,13 @@
    'C:\\Program Files (x86)\\Microsoft Visual '
    'Studio\\Shared\\Python39_64\\lib\\_threading_local.py',
    'PYMODULE'),
+<<<<<<< Updated upstream
   ('app_behavior',
    'C:\\Users\\thien\\Desktop\\Work '
    'stuff\\SimpleCountdown\\src\\app_behavior.py',
    'PYMODULE'),
+=======
+>>>>>>> Stashed changes
   ('argparse',
    'C:\\Program Files (x86)\\Microsoft Visual '
    'Studio\\Shared\\Python39_64\\lib\\argparse.py',
@@ -47,6 +50,21 @@
    'C:\\Program Files (x86)\\Microsoft Visual '
    'Studio\\Shared\\Python39_64\\lib\\base64.py',
    'PYMODULE'),
+<<<<<<< Updated upstream
+=======
+  ('behaviors',
+   'C:\\Users\\thien\\Desktop\\Work '
+   'stuff\\SimpleCountdown\\src\\behaviors\\__init__.py',
+   'PYMODULE'),
+  ('behaviors.behaviors',
+   'C:\\Users\\thien\\Desktop\\Work '
+   'stuff\\SimpleCountdown\\src\\behaviors\\behaviors.py',
+   'PYMODULE'),
+  ('behaviors.mouse_controls',
+   'C:\\Users\\thien\\Desktop\\Work '
+   'stuff\\SimpleCountdown\\src\\behaviors\\mouse_controls.py',
+   'PYMODULE'),
+>>>>>>> Stashed changes
   ('bisect',
    'C:\\Program Files (x86)\\Microsoft Visual '
    'Studio\\Shared\\Python39_64\\lib\\bisect.py',

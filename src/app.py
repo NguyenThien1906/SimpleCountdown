@@ -1,11 +1,19 @@
 from __future__ import annotations
 
+import argparse
 from datetime import datetime, timedelta
+<<<<<<< Updated upstream
+=======
+import math
+from pathlib import Path
+import sys
+import time
+>>>>>>> Stashed changes
 import tkinter as tk
 from tkinter import messagebox, ttk
 from typing import Any, List, Optional, Tuple
 
-from app_behavior import TimerMouseControls, TimerUpdateController
+from behaviors import TimerMouseControls, TimerUpdateController
 from assets import Account, ClockTower, Helper, Timer
 from data import load_accounts, load_accounts_from_records, save_accounts
 from data_translation import extract_timers_from_json
@@ -17,13 +25,19 @@ class TimerTreeView(ttk.Frame):
     """Render timer, helper, and summary rows in the account tree."""
 
     def __init__(self, master: tk.Misc, app: TimerApp) -> None:
+        """Create the tree view and initialize its widgets, images, styles, and tags.
+        Inputs are the Tk parent widget and owning TimerApp; this returns None and
+        stores the configured Treeview for later timer, helper, and summary updates.
+        """
         super().__init__(master, style="Surface.TFrame", padding=1)
         self.app = app
         self._configure_styles()
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
+
         self.tree = ttk.Treeview(
             self,
+<<<<<<< Updated upstream
             columns=("actual_time_left", "remaining", "ends_at", "resources"),
             show="tree headings",
             style="Timers.Treeview",
@@ -38,6 +52,185 @@ class TimerTreeView(ttk.Frame):
         self.tree.column("remaining", anchor="e", width=150, stretch=False)
         self.tree.column("ends_at", anchor="w", width=125, stretch=False)
         self.tree.column("resources", anchor="w", width=110, stretch=False)
+=======
+            columns=(
+                ("actual_time_left", "remaining", "ends_at", "note")
+                + (("end_at_diff_ms",) if app.test_mode else ())
+            ),
+            show="tree headings",
+            style="Timers.Treeview",
+        )
+        self._assigned_timer_image = tk.PhotoImage(
+            master=self.tree, width=16, height=16
+        )
+        self._unassigned_timer_image = tk.PhotoImage(
+            master=self.tree, width=16, height=16
+        )
+        self._row_indent_image = tk.PhotoImage(
+            master=self.tree, width=16, height=16
+        )
+        self._draw_assigned_timer_icon()
+
+        # tree design
+        self.tree.heading("#0", text="ACCOUNT / TIMER", anchor="w")
+        self.tree.heading("actual_time_left", text="ACTUAL DURATION", anchor="e")
+        self.tree.heading("remaining", text="DURATION", anchor="e")
+        self.tree.heading("ends_at", text="ENDS AT", anchor="e")
+        self.tree.heading("note", text="NOTE", anchor="w")
+        if app.test_mode:
+            self.tree.heading("end_at_diff_ms", text="END DIFF (ms)", anchor="e")
+
+        # tree columns
+        self.tree.column("#0", anchor="w", width=200, minwidth=100, stretch=True)
+        self.tree.column("actual_time_left", anchor="e", width=145, stretch=False)
+        self.tree.column("remaining", anchor="e", width=115, stretch=False)
+        self.tree.column("ends_at", anchor="e", width=115, stretch=False)
+        self.tree.column("note", anchor="w", width=180, minwidth=80, stretch=True)
+        if app.test_mode:
+            self.tree.column("end_at_diff_ms", anchor="e", width=155, stretch=False)
+
+        # tree scrollbar & set objects to the grid
+        scrollbar = ttk.Scrollbar(self, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=scrollbar.set)
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        scrollbar.grid(row=0, column=1, sticky="ns")
+        self._configure_tags()
+
+    def _draw_assigned_timer_icon(self) -> None:
+        """Draw the blue pixel icon used for timers currently assigned to an assistant.
+        This method takes no arguments, mutates the cached PhotoImage, and returns None.
+        """
+        color = "#2563eb"
+        for x in range(2, 10):
+            for y in range(6, 8):
+                self._assigned_timer_image.put(color, to=(x, y))
+        for step in range(5):
+            x = 8 + step
+            for thickness in (0, 1):
+                self._assigned_timer_image.put(
+                    color, to=(x, 3 + step + thickness)
+                )
+                self._assigned_timer_image.put(
+                    color, to=(x, 11 - step - thickness)
+                )
+
+    def timer_image(self, timer: Timer) -> tk.PhotoImage:
+        """Choose the assigned or unassigned image for the supplied timer instance.
+        The input is a Timer; the output is the matching cached tk.PhotoImage based
+        on whether any account assistant references that exact timer object.
+        """
+        for account in self.app.accounts:
+            for assistant in filter(
+                None, (account.builder_apprentice, account.lab_assistant)
+            ):
+                if assistant.assigned and assistant.assigned_timer is timer:
+                    return self._assigned_timer_image
+        return self._unassigned_timer_image
+
+    def _configure_styles(self) -> None:
+        """Configure shared ttk styles using the application's current light/dark theme.
+        This method takes no arguments, updates widget appearance globally, and returns None.
+        """
+        style = ttk.Style(self)
+        if "clam" in style.theme_names() and style.theme_use() != "clam":
+            style.theme_use("clam")
+
+        dark_mode = self.app.settings.dark_mode
+        app_background = "#24292f" if dark_mode else "#f3f5f9"
+        surface_background = "#2d333b" if dark_mode else "#ffffff"
+        foreground = "#f0f3f6" if dark_mode else "#1c2538"
+        muted_foreground = "#c2c8d0" if dark_mode else "#69758a"
+        control_background = "#3b424a" if dark_mode else "#ffffff"
+        control_active_background = "#454d56" if dark_mode else "#f0f2f7"
+        style.configure("App.TFrame", background=app_background)
+        style.configure("Surface.TFrame", background=surface_background)
+        style.configure("Settings.TFrame", background=app_background)
+        style.configure(
+            "App.TButton",
+            background=control_background,
+            foreground=foreground,
+        )
+        style.configure(
+            "App.TMenubutton",
+            background=control_background,
+            foreground=foreground,
+        )
+        style.map(
+            "App.TButton",
+            background=[
+                ("active", control_active_background),
+                ("pressed", control_active_background),
+            ],
+            foreground=[("disabled", muted_foreground)],
+        )
+        style.map(
+            "App.TMenubutton",
+            background=[
+                ("active", control_active_background),
+                ("pressed", control_active_background),
+            ],
+        )
+        style.configure(
+            "Settings.TLabel",
+            background=app_background,
+            foreground=foreground,
+        )
+        style.configure(
+            "Title.TLabel",
+            background=app_background,
+            foreground=foreground,
+            font=("Segoe UI", 20, "bold"),
+        )
+        style.configure(
+            "Subtitle.TLabel",
+            background=app_background,
+            foreground=muted_foreground,
+            font=("Segoe UI", 10),
+        )
+        style.configure(
+            "Summary.TLabel",
+            background=app_background,
+            foreground=muted_foreground,
+            font=("Segoe UI", 9),
+        )
+        style.configure(
+            "Timers.Treeview",
+            background=surface_background,
+            fieldbackground=surface_background,
+            foreground="#f0f3f6" if dark_mode else "#364158",
+            font=("Segoe UI", 10),
+            rowheight=34,
+            borderwidth=0,
+        )
+        style.configure(
+            "Timers.Treeview.Heading",
+            background="#3b424a" if dark_mode else "#f7f8fb",
+            foreground="#d0d7de" if dark_mode else "#7a8497",
+            font=("Segoe UI", 8, "bold"),
+            padding=(12, 10),
+            relief="flat",
+        )
+        style.map(
+            "Timers.Treeview",
+            background=[("selected", "#4b5563" if dark_mode else "#e7ebfa")],
+            foreground=[("selected", "#ffffff" if dark_mode else "#26365f")],
+        )
+        style.map(
+            "Timers.Treeview.Heading",
+            background=[
+                ("active", "#454d56" if dark_mode else "#f0f2f7")
+            ],
+        )
+
+    def _configure_tags(self) -> None:
+        """Configure Treeview tags for accounts, helpers, urgency levels, and summaries.
+        This method takes no arguments, derives colors from the current theme, and returns None
+        after updating the tree's row fonts, foregrounds, and backgrounds.
+        """
+        dark_mode = self.app.settings.dark_mode
+        default_foreground = "#f0f3f6" if dark_mode else "#34405c"
+        muted_foreground = "#d0d7de" if dark_mode else "#69758a"
+>>>>>>> Stashed changes
         self.tree.tag_configure(
             "account", font=("Segoe UI", 10, "bold"), foreground="#34405c"
         )
@@ -116,6 +309,7 @@ class TimerTreeView(ttk.Frame):
         self.tree.grid(row=0, column=0, sticky="nsew")
         scrollbar.grid(row=0, column=1, sticky="ns")
 
+<<<<<<< Updated upstream
     def _configure_styles(self) -> None:
         style = ttk.Style(self)
         if "clam" in style.theme_names():
@@ -167,11 +361,36 @@ class TimerTreeView(ttk.Frame):
             "Timers.Treeview.Heading",
             background=[("active", "#f0f2f7")],
         )
+=======
+    def refresh_theme(self) -> None:
+        """Reapply widget styles and row tags after the application's theme changes.
+        This method takes no arguments, refreshes both style registries in place, and returns None.
+        """
+        self._configure_styles()
+        self._configure_tags()
+
+    def set_show_precalculated_durations(self, visible: bool) -> None:
+        """Show or hide the pre-calculated duration column in the timer tree.
+        The input is a visibility flag; the method updates displayed columns and returns None.
+        """
+        display_columns = (
+            ("actual_time_left", "remaining", "ends_at", "note")
+            if visible
+            else ("actual_time_left", "ends_at", "note")
+        )
+        if self.app.test_mode:
+            display_columns += ("end_at_diff_ms",)
+        self.tree.configure(displaycolumns=display_columns)
+>>>>>>> Stashed changes
 
     def add_timer_row(self, parent_id: str, timer: Timer) -> None:
+        """Insert a timer row beneath the given parent and register it for updates.
+        Inputs are a Treeview parent ID and Timer; the method computes display values, tags,
+        and end time, stores update metadata, and returns None.
+        """
         app = self.app
         seconds_until_done = timer.actual_time_left
-        end_time = datetime.now() + timedelta(seconds=seconds_until_done)
+        end_time = datetime.fromtimestamp(timer.actual_end_at)
         timer_id = self.tree.insert(
             parent_id,
             "end",
@@ -183,7 +402,11 @@ class TimerTreeView(ttk.Frame):
         app._end_times[timer_id] = end_time
 
     @staticmethod
-    def timer_tags(seconds_until_done: int) -> Tuple[str, ...]:
+    def timer_tags(seconds_until_done: float) -> Tuple[str, ...]:
+        """Map remaining seconds to the timer urgency tag used for row coloring.
+        The input is a duration with millisecond precision; the output is a one-tag tuple for
+        urgency/completion, or an empty tuple when more than 24 hours remain.
+        """
         if seconds_until_done <= 0:
             return ("timer_complete",)
         if seconds_until_done <= 5 * 60:
@@ -200,6 +423,10 @@ class TimerTreeView(ttk.Frame):
 
     @staticmethod
     def timer_summary_tags(seconds_until_done: int) -> Tuple[str, ...]:
+        """Convert a timer urgency tag into its summary-row equivalent.
+        The input is remaining seconds; the output is an adapted one-tag tuple, or an empty
+        tuple when the timer has no urgency tag.
+        """
         timer_tag = TimerTreeView.timer_tags(seconds_until_done)
         if not timer_tag:
             return ()
@@ -213,6 +440,10 @@ class TimerTreeView(ttk.Frame):
         assistant_name: str,
         assignable_timers: List[Timer],
     ) -> None:
+        """Insert an assistant row and retain the data needed for later refreshes.
+        Inputs identify the parent, account, assistant, display name, and eligible timers;
+        the method inserts and tags the row, registers it with the app, and returns None.
+        """
         item_id = self.tree.insert(
             parent_id,
             "end",
@@ -223,8 +454,13 @@ class TimerTreeView(ttk.Frame):
         self.app._assistant_items.append(
             (item_id, assistant, account, assistant_name, assignable_timers)
         )
+        self.tree.item(item_id, tags=self.app._updates.assistant_tags(item_id))
 
     def refresh_assistant_row(self, assistant: Any) -> None:
+        """Refresh the existing tree row belonging to the supplied assistant object.
+        The input is an assistant instance; matching text, cooldown values, and update tags
+        are rewritten in place, and the method returns None whether or not a row is found.
+        """
         for (
             item_id,
             row_assistant,
@@ -243,6 +479,10 @@ class TimerTreeView(ttk.Frame):
     def add_potion_row(
         self, parent_id: str, potion: Helper, potion_name: str
     ) -> str:
+        """Insert a potion/helper row under the requested parent category.
+        Inputs are the parent ID, Helper instance, and display name; the output is the new
+        Treeview item ID, which callers can store for subsequent updates or removal.
+        """
         item_id = self.tree.insert(
             parent_id,
             0,
@@ -253,6 +493,10 @@ class TimerTreeView(ttk.Frame):
         return item_id
 
     def refresh_potion_row(self, potion: Helper, potion_name: str) -> None:
+        """Update the label and cooldown values for an already-rendered potion row.
+        Inputs are the Helper instance and its display name; the matching row is updated if
+        registered, and the method returns None without creating a missing row.
+        """
         item_id = self.app._potion_rows.get(id(potion))
         if item_id is not None:
             self.tree.item(
@@ -262,12 +506,105 @@ class TimerTreeView(ttk.Frame):
             )
 
     def remove_potion_row(self, potion: Helper) -> None:
+        """Remove a potion row from both the app's row registry and the Treeview.
+        The input is the Helper instance; the method deletes its registered row when present
+        and returns None, doing nothing if that potion has no registered row.
+        """
         item_id = self.app._potion_rows.pop(id(potion), None)
         if item_id is not None:
             self.tree.delete(item_id)
 
+<<<<<<< Updated upstream
     @staticmethod
     def format_time(seconds: int) -> str:
+=======
+    def show_clock_tower_cooldown_row(
+        self, parent_id: str, clock_tower: ClockTower
+    ) -> None:
+        """Create or refresh the Clock Tower cooldown row under a parent category.
+        Inputs are the parent ID and ClockTower instance; the method registers a new row or
+        updates the existing one, then returns None.
+        """
+        item_id = self.app._clock_tower_cooldown_rows.get(id(clock_tower))
+        if item_id is None:
+            item_id = self.tree.insert(
+                parent_id,
+                0,
+                text="Clock Tower cooldown",
+                image=self._row_indent_image,
+                values=self.cooldown_values(clock_tower.recharge_cooldown),
+                tags=self.clock_tower_cooldown_tags(clock_tower),
+            )
+            self.app._clock_tower_cooldown_rows[id(clock_tower)] = item_id
+        else:
+            self.refresh_clock_tower_cooldown_row(clock_tower)
+
+    def refresh_clock_tower_cooldown_row(self, clock_tower: ClockTower) -> None:
+        """Refresh the cooldown value and urgency tags for an existing Clock Tower row.
+        The input is a ClockTower instance; its registered Treeview row is updated when found,
+        and the method returns None without creating a missing row.
+        """
+        item_id = self.app._clock_tower_cooldown_rows.get(id(clock_tower))
+        if item_id is None:
+            return
+        self.tree.item(
+            item_id,
+            values=self.cooldown_values(clock_tower.recharge_cooldown),
+            tags=self.clock_tower_cooldown_tags(clock_tower),
+        )
+
+    def clock_tower_cooldown_tags(
+        self, clock_tower: ClockTower
+    ) -> Tuple[str, ...]:
+        """Determine the display tags for a Clock Tower cooldown row.
+        The input is a ClockTower; the output is an apprentice-style urgency tag tuple, or
+        the default apprentice tag when boost tracking is disabled or not applicable.
+        """
+        if (
+            not self.app.settings.track_boosts
+            or self.clock_tower_tracking_disabled(clock_tower)
+        ):
+            return ("apprentice",)
+        return tuple(
+            tag.replace("timer_", "apprentice_", 1)
+            for tag in self.timer_tags(clock_tower.recharge_cooldown)
+        ) or ("apprentice",)
+
+    def clock_tower_tracking_disabled(self, clock_tower: ClockTower) -> bool:
+        """Check whether the Clock Tower's account has an explicit tracking timer.
+        The input is a ClockTower instance; the output is True when its account contains the
+        matching Builder Base building timer, otherwise False.
+        """
+        account = next(
+            (account for account in self.app.accounts if account.clock_tower is clock_tower),
+            None,
+        )
+        return account is not None and any(
+            timer.name.strip().casefold() == "clock tower"
+            and timer.village == "Builder Base"
+            and timer.category == "Building"
+            for timer in account.timers
+        )
+
+    def cooldown_values(self, seconds: float) -> Tuple[str, str, str]:
+        """Build Treeview column values for a cooldown duration in seconds.
+        The input is a duration with millisecond precision; the output contains a formatted
+        duration, an empty pre-calculated field, and an end time when the cooldown is active.
+        """
+        ends_at = ""
+        if seconds > 0:
+            ends_at = self.format_end_at(
+                datetime.now() + timedelta(seconds=seconds)
+            )
+        return self.format_time(seconds), "", ends_at
+
+    def format_time(self, seconds: float) -> str:
+        """Format a duration according to the user's full-duration display preference.
+        The input is a number of seconds; the output is a compact days/hours/minutes string
+        or a full `days:hours:minutes:seconds` string when configured.
+        """
+        seconds = max(0, math.ceil(seconds))
+>>>>>>> Stashed changes
         days, remainder = divmod(seconds, 24 * 60 * 60)
         hours, remainder = divmod(remainder, 60 * 60)
         minutes, seconds = divmod(remainder, 60)
@@ -276,28 +613,65 @@ class TimerTreeView(ttk.Frame):
 
     @staticmethod
     def format_end_at(end_time: datetime) -> str:
+        """Format an absolute end datetime for display in the tree's end-time column.
+        The input is a datetime; the output is a localized-style `DD/MM HH:MM` string.
+        """
         return end_time.strftime("%d/%m %H:%M")
 
     def timer_values(
         self,
         timer: Timer,
         end_time: Optional[datetime] = None,
+<<<<<<< Updated upstream
         actual_time_left: Optional[int] = None,
     ) -> Tuple[str, str, str, str]:
+=======
+        actual_time_left: Optional[float] = None,
+    ) -> Tuple[str, ...]:
+        """Build the displayed actual duration, configured duration, and end-time values.
+        Inputs are a Timer plus optional end datetime and remaining seconds; test mode appends
+        the signed end-time difference in milliseconds.
+        """
+>>>>>>> Stashed changes
         if actual_time_left is None:
             actual_time_left = timer.actual_time_left
         if end_time is None:
-            end_time = datetime.now() + timedelta(seconds=actual_time_left)
-        return (
+            end_time = datetime.fromtimestamp(timer.actual_end_at)
+        values = (
             self.format_time(actual_time_left),
             self.format_time(timer.value),
             self.format_end_at(end_time),
             "",
         )
+        if not self.app.test_mode:
+            return values
+
+        return (
+            *values,
+            "",
+            self.timer_end_diff_ms(timer, actual_time_left),
+        )
+
+    @staticmethod
+    def timer_end_diff_ms(
+        timer: Timer, actual_time_left: Optional[float] = None
+    ) -> str:
+        if actual_time_left is None:
+            actual_time_left = timer.actual_time_left
+        predicted_end_ns = (
+            time.time_ns() + round(actual_time_left * 1_000_000_000)
+        )
+        actual_end_ns = round(timer.actual_end_at * 1_000_000_000)
+        difference_ms = (predicted_end_ns - actual_end_ns) / 1_000_000
+        return f"{difference_ms:.3f}"
 
     @staticmethod
     def assistant_label(assistant_name: str, assistant: Any) -> str:
-        status = "Active" if assistant.active else "Inactive"
+        """Create a status label describing an assistant's state and multiplier.
+        Inputs are the assistant's name and assistant-like object; the output includes active
+        status, assignment status when applicable, and a normalized multiplier such as `2x`.
+        """
+        status = "Active" if assistant.active_status else "Inactive"
         multiplier = (
             str(int(assistant.multiplier))
             if assistant.multiplier == int(assistant.multiplier)
@@ -310,9 +684,14 @@ class TimerTreeView(ttk.Frame):
 
     @staticmethod
     def potion_label(potion: Helper, potion_name: str) -> str:
-        status = "Active" if potion.active else "Inactive"
+        """Create the display label for a potion/helper and its current status.
+        Inputs are a Helper and its name; the output is a concise label containing active state
+        and multiplier, such as `Builder Potion (Active, 1.5x)`.
+        """
+        status = "Active" if potion.active_status else "Inactive"
         return f"{potion_name} ({status}, {potion.multiplier}x)"
 
+<<<<<<< Updated upstream
     def assistant_values(self, assistant: Any) -> Tuple[str, str, str, str]:
         return (
             "",
@@ -320,6 +699,14 @@ class TimerTreeView(ttk.Frame):
             "",
             "",
         )
+=======
+    def assistant_values(self, assistant: Any) -> Tuple[str, str, str]:
+        """Return Treeview column values representing an assistant's cooldown.
+        The input is an assistant-like object with a cooldown value; the output is the same
+        three-string tuple produced by cooldown_values, including an optional end time.
+        """
+        return self.cooldown_values(assistant.active_duration)
+>>>>>>> Stashed changes
 
 
 class TimerApp(ttk.Frame):
@@ -329,9 +716,11 @@ class TimerApp(ttk.Frame):
         self,
         master: tk.Misc,
         accounts: Optional[List[Account]] = None,
+        test_mode: bool = False,
         **kwargs: Any,
     ) -> None:
         super().__init__(master, **kwargs)
+        self.test_mode = test_mode
         self.accounts = load_accounts() if accounts is None else accounts
         self.low_power_mode = False
         self._save_error_shown = False
@@ -442,8 +831,10 @@ class TimerApp(ttk.Frame):
         self._updates.refresh_collapsed_summaries()
 
     def _populate_account(self, account: Account) -> None:
-        for helper in (
-            account.builder_apprentice,
+        for helper in filter(
+            None,
+            (
+                account.builder_apprentice,
             account.lab_assistant,
             account.clock_tower,
             account.builder_potion,
@@ -451,6 +842,7 @@ class TimerApp(ttk.Frame):
             account.lab_potion,
             account.study_soup,
             account.pet_potion,
+            ),
         ):
             self._updates.sync_helper_timers(account, helper)
         account_id = self.tree.insert(
@@ -471,7 +863,7 @@ class TimerApp(ttk.Frame):
                     (account.builder_potion, "Builder Potion"),
                     (account.builder_bite, "Builder Bite"),
                 ):
-                    if boost.active:
+                    if boost.active_status:
                         self._mouse_controls.potions.show_potion_row(
                             boost, category_id, boost_name
                         )
@@ -484,7 +876,7 @@ class TimerApp(ttk.Frame):
                     (account.lab_potion, "Lab Potion"),
                     (account.study_soup, "Study Soup"),
                 ):
-                    if boost.active:
+                    if boost.active_status:
                         self._mouse_controls.potions.show_potion_row(
                             boost, category_id, boost_name
                         )
@@ -492,7 +884,7 @@ class TimerApp(ttk.Frame):
             category_id,
             category_account,
         ) in self._pet_category_accounts.items():
-            if category_account is account and account.pet_potion.active:
+            if category_account is account and account.pet_potion.active_status:
                 self._mouse_controls.potions.show_potion_row(
                     account.pet_potion, category_id, "Pet Potion"
                 )
@@ -605,13 +997,21 @@ class TimerApp(ttk.Frame):
         self._updates.update_summary()
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Run the account timer app.")
+    parser.add_argument(
+        "--test",
+        action="store_true",
+        help="show timer end-time differences in milliseconds",
+    )
+    args = parser.parse_args()
+
     root = tk.Tk()
     root.title("Account Timers")
     root.geometry("1000x500")
     root.minsize(900, 360)
     root.configure(background="#f3f5f9")
 
-    app = TimerApp(root)
+    app = TimerApp(root, test_mode=args.test)
     app.pack(fill="both", expand=True)
 
     root.protocol("WM_DELETE_WINDOW", app.close)

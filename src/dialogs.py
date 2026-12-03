@@ -1,4 +1,5 @@
 import json
+import math
 import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 from typing import Any, Callable, List, Optional, Tuple
@@ -114,7 +115,9 @@ class TimerEditor(TimeEditingBehavior, tk.Toplevel):
         ttk.Label(content, text="Remaining time").grid(row=2, column=0, sticky="w")
         time_fields = ttk.Frame(content)
         time_fields.grid(row=3, column=0, sticky="w")
-        self._init_time_editing(time_fields, timer.value, (6, 12))
+        self._init_time_editing(
+            time_fields, math.ceil(timer.value), (6, 12)
+        )
 
         self.error_label = ttk.Label(content, foreground="#b42318")
         self.error_label.grid(row=4, column=0, sticky="w")
@@ -326,7 +329,8 @@ class TimerListDialog(tk.Toplevel):
         self.edit_button.configure(state="disabled")
 
     @staticmethod
-    def _format_time(seconds: int) -> str:
+    def _format_time(seconds: float) -> str:
+        seconds = max(0, math.ceil(seconds))
         days, remainder = divmod(seconds, 86400)
         hours, remainder = divmod(remainder, 3600)
         minutes, seconds = divmod(remainder, 60)
@@ -615,7 +619,7 @@ class AssignTimerDialog(tk.Toplevel):
 
 
 class EditAssistantDialog(TimeEditingBehavior, tk.Toplevel):
-    """Edit an upgrade assistant's state, cooldown, and timer assignment."""
+    """Edit an upgrade assistant's active duration and timer assignment."""
 
     def __init__(
         self,
@@ -654,12 +658,14 @@ class EditAssistantDialog(TimeEditingBehavior, tk.Toplevel):
             )
             time_fields = ttk.Frame(content)
             time_fields.grid(row=row + 1, column=0, sticky="w")
-            self._init_time_editing(time_fields, assistant.cooldown, (6, 14))
+            self._init_time_editing(
+                time_fields, math.ceil(assistant.active_duration), (6, 14)
+            )
             row += 2
 
         ttk.Label(content, text="Status").grid(row=row, column=0, sticky="w")
         self.active_var = tk.StringVar(
-            value="Active" if assistant.active else "Inactive"
+            value="Active" if assistant.active_status else "Inactive"
         )
         ttk.Combobox(
             content,
@@ -763,10 +769,10 @@ class EditAssistantDialog(TimeEditingBehavior, tk.Toplevel):
         )
 
     def _save(self) -> None:
-        cooldown = self.assistant.cooldown
+        active_duration = self.assistant.active_duration
         if not self.is_clock_tower:
             try:
-                cooldown = self._duration_from_fields(
+                active_duration = self._duration_from_fields(
                     tuple(variable.get().strip() for variable in self.time_vars)
                 )
             except ValueError as error:
@@ -797,7 +803,7 @@ class EditAssistantDialog(TimeEditingBehavior, tk.Toplevel):
             return
 
         self.on_save(
-            cooldown,
+            active_duration,
             self.active_var.get() == "Active",
             multiplier,
             assigned,

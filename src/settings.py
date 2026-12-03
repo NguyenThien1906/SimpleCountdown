@@ -1,6 +1,216 @@
 import tkinter as tk
 from tkinter import ttk
+<<<<<<< Updated upstream
 from typing import Callable, Optional
+=======
+from typing import Any, Callable, Optional, Union
+
+
+@dataclass(frozen=True)
+class AppSettings:
+    dark_mode: bool = False
+    track_boosts: bool = False
+    show_precalculated_durations: bool = True
+    show_full_durations: bool = False
+    low_power_mode: bool = False
+
+
+def _default_data_path() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent / "data.json"
+    return Path(__file__).resolve().parent / "data.json"
+
+
+def load_settings(
+    file_path: Optional[Union[str, Path]] = None,
+) -> AppSettings:
+    path = Path(file_path) if file_path is not None else _default_data_path()
+    try:
+        with path.open("r", encoding="utf-8") as data_file:
+            document = json.load(data_file)
+    except FileNotFoundError:
+        return AppSettings()
+
+    if not isinstance(document, dict):
+        return AppSettings()
+    settings = document.get("settings")
+    if settings is None:
+        return AppSettings()
+    if not isinstance(settings, dict):
+        raise ValueError("The application settings must be an object.")
+
+    dark_mode = settings.get("dark_mode", False)
+    track_boosts = settings.get("track_boosts", False)
+    show_precalculated_durations = settings.get(
+        "show_precalculated_durations", True
+    )
+    show_full_durations = settings.get("show_full_durations", False)
+    low_power_mode = settings.get("low_power_mode", False)
+    if (
+        not isinstance(dark_mode, bool)
+        or not isinstance(track_boosts, bool)
+        or not isinstance(show_precalculated_durations, bool)
+        or not isinstance(show_full_durations, bool)
+        or not isinstance(low_power_mode, bool)
+    ):
+        raise ValueError("Application settings must be boolean values.")
+    return AppSettings(
+        dark_mode,
+        track_boosts,
+        show_precalculated_durations,
+        show_full_durations,
+        low_power_mode,
+    )
+
+
+class SettingFeature:
+    """Store one boolean setting and notify its owner when it changes."""
+
+    def __init__(
+        self,
+        enabled: bool,
+        application: Any,
+    ) -> None:
+        self.enabled = enabled
+        self.application = application
+
+    def set_enabled(self, enabled: bool) -> None:
+        self.enabled = enabled
+        self._on_changed()
+        self.application.persist_accounts()
+
+    def _on_changed(self) -> None:
+        raise NotImplementedError
+
+
+class DarkModeSetting(SettingFeature):
+    """Control the application's dark theme."""
+
+    def _on_changed(self) -> None:
+        application = self.application
+        application.winfo_toplevel().configure(
+            background="#24292f" if self.enabled else "#f3f5f9"
+        )
+        application.timer_view.refresh_theme()
+        application.global_features.set_dark_mode(self.enabled)
+
+
+class TrackBoostsSetting(SettingFeature):
+    """Control tracking and notifications for helper boosts."""
+
+    def _on_changed(self) -> None:
+        application = self.application
+        if not self.enabled:
+            application._updates._unnoticed_boost_ids.clear()
+            if not application._updates._has_unnoticed_notifications():
+                application._updates._stop_taskbar_flash()
+        application._updates.refresh_display()
+
+
+class ShowPrecalculatedDurationsSetting(SettingFeature):
+    """Control whether pre-calculated timer durations are shown in the tree."""
+
+    def _on_changed(self) -> None:
+        self.application.timer_view.set_show_precalculated_durations(self.enabled)
+
+
+class ShowFullDurationsSetting(SettingFeature):
+    """Control whether timer durations include all time units."""
+
+    def _on_changed(self) -> None:
+        self.application._updates.refresh_display()
+
+
+class LowPowerModeSetting(SettingFeature):
+    """Reduce redraw frequency for long-running timer rows."""
+
+    def _on_changed(self) -> None:
+        self.application._updates.refresh_display()
+
+
+class ApplicationSettings:
+    """Own the application's independent setting features."""
+
+    def __init__(
+        self,
+        values: AppSettings,
+        application: Any,
+    ) -> None:
+        self._dark_mode = DarkModeSetting(values.dark_mode, application)
+        self._track_boosts = TrackBoostsSetting(
+            values.track_boosts, application
+        )
+        self._show_precalculated_durations = ShowPrecalculatedDurationsSetting(
+            values.show_precalculated_durations, application
+        )
+        self._show_full_durations = ShowFullDurationsSetting(
+            values.show_full_durations, application
+        )
+        self._low_power_mode = LowPowerModeSetting(
+            values.low_power_mode, application
+        )
+
+    @property
+    def dark_mode(self) -> bool:
+        return self._dark_mode.enabled
+
+    @property
+    def track_boosts(self) -> bool:
+        return self._track_boosts.enabled
+
+    @property
+    def show_precalculated_durations(self) -> bool:
+        return self._show_precalculated_durations.enabled
+
+    @property
+    def show_full_durations(self) -> bool:
+        return self._show_full_durations.enabled
+
+    @property
+    def low_power_mode(self) -> bool:
+        return self._low_power_mode.enabled
+
+    def set_dark_mode(self, enabled: bool) -> None:
+        self._dark_mode.set_enabled(enabled)
+
+    def set_track_boosts(self, enabled: bool) -> None:
+        self._track_boosts.set_enabled(enabled)
+
+    def set_show_precalculated_durations(self, enabled: bool) -> None:
+        self._show_precalculated_durations.set_enabled(enabled)
+
+    def set_show_full_durations(self, enabled: bool) -> None:
+        self._show_full_durations.set_enabled(enabled)
+
+    def set_low_power_mode(self, enabled: bool) -> None:
+        self._low_power_mode.set_enabled(enabled)
+
+    def as_data(self) -> AppSettings:
+        return AppSettings(
+            self.dark_mode,
+            self.track_boosts,
+            self.show_precalculated_durations,
+            self.show_full_durations,
+            self.low_power_mode,
+        )
+
+    def open_dialog(self, master: tk.Misc) -> None:
+        SettingsDialog(
+            master,
+            dark_mode=self.dark_mode,
+            on_dark_mode_changed=self.set_dark_mode,
+            track_boosts=self.track_boosts,
+            on_track_boosts_changed=self.set_track_boosts,
+            show_precalculated_durations=self.show_precalculated_durations,
+            on_show_precalculated_durations_changed=(
+                self.set_show_precalculated_durations
+            ),
+            show_full_durations=self.show_full_durations,
+            on_show_full_durations_changed=self.set_show_full_durations,
+            low_power_mode=self.low_power_mode,
+            on_low_power_mode_changed=self.set_low_power_mode,
+        )
+>>>>>>> Stashed changes
 
 
 class _ToggleSwitch(tk.Canvas):
@@ -51,6 +261,19 @@ class SettingsDialog(tk.Toplevel):
     def __init__(
         self,
         master: tk.Misc,
+<<<<<<< Updated upstream
+=======
+        dark_mode: bool = False,
+        on_dark_mode_changed: Optional[Callable[[bool], None]] = None,
+        track_boosts: bool = False,
+        on_track_boosts_changed: Optional[Callable[[bool], None]] = None,
+        show_precalculated_durations: bool = True,
+        on_show_precalculated_durations_changed: Optional[
+            Callable[[bool], None]
+        ] = None,
+        show_full_durations: bool = False,
+        on_show_full_durations_changed: Optional[Callable[[bool], None]] = None,
+>>>>>>> Stashed changes
         low_power_mode: bool = False,
         on_low_power_mode_changed: Optional[Callable[[bool], None]] = None,
     ) -> None:
@@ -62,8 +285,76 @@ class SettingsDialog(tk.Toplevel):
 
         content = ttk.Frame(self, padding=18)
         content.grid(row=0, column=0, sticky="nsew")
+<<<<<<< Updated upstream
         ttk.Label(content, text="Low-power Mode").grid(
             row=0, column=0, sticky="w", padx=(0, 16)
+=======
+        ttk.Label(content, text="Dark Mode", style="Settings.TLabel").grid(
+            row=0, column=0, sticky="w", padx=(0, 16), pady=(12, 0)
+        )
+        self.dark_mode_var = tk.BooleanVar(self, value=dark_mode)
+        self._dark_mode_switch = _ToggleSwitch(content, self.dark_mode_var)
+        self._dark_mode_switch.grid(row=0, column=1, pady=(12, 0))
+        self._on_dark_mode_changed_callback = on_dark_mode_changed
+        self.dark_mode_var.trace_add("write", self._on_dark_mode_changed)
+
+        ttk.Label(content, text="Track Boosts", style="Settings.TLabel").grid(
+            row=1, column=0, sticky="w", padx=(0, 16), pady=(12, 0)
+        )
+        self.track_boosts_var = tk.BooleanVar(self, value=track_boosts)
+        if on_track_boosts_changed is not None:
+            self.track_boosts_var.trace_add(
+                "write",
+                lambda *_args: on_track_boosts_changed(
+                    self.track_boosts_var.get()
+                ),
+            )
+        self._track_boosts_switch = _ToggleSwitch(content, self.track_boosts_var)
+        self._track_boosts_switch.grid(row=1, column=1, pady=(12, 0))
+
+        ttk.Label(
+            content,
+            text="Show Pre-calculated Durations",
+            style="Settings.TLabel",
+        ).grid(row=2, column=0, sticky="w", padx=(0, 16), pady=(12, 0))
+        self.show_precalculated_durations_var = tk.BooleanVar(
+            self, value=show_precalculated_durations
+        )
+        if on_show_precalculated_durations_changed is not None:
+            self.show_precalculated_durations_var.trace_add(
+                "write",
+                lambda *_args: on_show_precalculated_durations_changed(
+                    self.show_precalculated_durations_var.get()
+                ),
+            )
+        self._show_precalculated_durations_switch = _ToggleSwitch(
+            content, self.show_precalculated_durations_var
+        )
+        self._show_precalculated_durations_switch.grid(
+            row=2, column=1, pady=(12, 0)
+        )
+
+        ttk.Label(
+            content, text="Show Full Durations", style="Settings.TLabel"
+        ).grid(row=3, column=0, sticky="w", padx=(0, 16), pady=(12, 0))
+        self.show_full_durations_var = tk.BooleanVar(
+            self, value=show_full_durations
+        )
+        if on_show_full_durations_changed is not None:
+            self.show_full_durations_var.trace_add(
+                "write",
+                lambda *_args: on_show_full_durations_changed(
+                    self.show_full_durations_var.get()
+                ),
+            )
+        self._show_full_durations_switch = _ToggleSwitch(
+            content, self.show_full_durations_var
+        )
+        self._show_full_durations_switch.grid(row=3, column=1, pady=(12, 0))
+
+        ttk.Label(content, text="Low-power Mode", style="Settings.TLabel").grid(
+            row=4, column=0, sticky="w", padx=(0, 16), pady=(12, 0)
+>>>>>>> Stashed changes
         )
         self.low_power_mode_var = tk.BooleanVar(self, value=low_power_mode)
         if on_low_power_mode_changed is not None:
@@ -73,11 +364,40 @@ class SettingsDialog(tk.Toplevel):
                     self.low_power_mode_var.get()
                 ),
             )
+<<<<<<< Updated upstream
         _ToggleSwitch(content, self.low_power_mode_var).grid(row=0, column=1)
 
         self.geometry("320x180")
+=======
+        self._low_power_mode_switch = _ToggleSwitch(
+            content, self.low_power_mode_var
+        )
+        self._low_power_mode_switch.grid(row=4, column=1, pady=(12, 0))
+        self._on_dark_mode_changed()
+
+        self.geometry("360x300")
+>>>>>>> Stashed changes
         self.update_idletasks()
         x = master.winfo_rootx() + (master.winfo_width() - self.winfo_width()) // 2
         y = master.winfo_rooty() + (master.winfo_height() - self.winfo_height()) // 2
         self.geometry(f"+{x}+{y}")
+<<<<<<< Updated upstream
         self.grab_set()
+=======
+        self.grab_set()
+
+    def _on_dark_mode_changed(self, *_args: str) -> None:
+        enabled = self.dark_mode_var.get()
+        background = "#24292f" if enabled else "#f3f5f9"
+        self.configure(background=background)
+        self._dark_mode_switch.configure(background=background)
+        self._track_boosts_switch.configure(background=background)
+        self._show_precalculated_durations_switch.configure(
+            background=background
+        )
+        self._show_full_durations_switch.configure(background=background)
+        self._low_power_mode_switch.configure(background=background)
+        callback = self._on_dark_mode_changed_callback
+        if callback is not None:
+            callback(enabled)
+>>>>>>> Stashed changes

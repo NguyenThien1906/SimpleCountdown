@@ -25,6 +25,8 @@ from assets import (
     TimedBoost,
     Timer,
     VILLAGES,
+    milliseconds_to_seconds,
+    seconds_to_milliseconds,
 )
 
 
@@ -66,8 +68,25 @@ def _remaining_seconds(
     helper_name: str,
     account_name: str,
     now: float,
+<<<<<<< Updated upstream
 ) -> int:
     ends_at = record.get("ends_at")
+=======
+    end_description: str = "end time",
+) -> float:
+    ends_at = _validated_end_timestamp(
+        ends_at, helper_name, account_name, end_description
+    )
+    return milliseconds_to_seconds(seconds_to_milliseconds(ends_at - now))
+
+
+def _validated_end_timestamp(
+    ends_at: object,
+    item_name: str,
+    account_name: str,
+    end_description: str = "end time",
+) -> float:
+>>>>>>> Stashed changes
     if (
         isinstance(ends_at, bool)
         or not isinstance(ends_at, (int, float))
@@ -81,34 +100,43 @@ def _remaining_seconds(
     return max(0, math.ceil(ends_at - now))
 
 
-def _elapse_cycling_helper(helper: Helper, elapsed_seconds: int) -> None:
-    if elapsed_seconds <= 0:
+def _elapse_cycling_helper(
+    helper: Helper, elapsed_milliseconds: int
+) -> None:
+    if elapsed_milliseconds <= 0:
         return
-    phase_seconds = helper.cooldown or (
-        helper.active_cooldown if helper.active else helper.inactive_cooldown
+    phase_milliseconds = seconds_to_milliseconds(
+        helper.active_duration
+        or (helper.active_cooldown if helper.active_status else helper.cooldown)
     )
-    if elapsed_seconds < phase_seconds:
-        helper.cooldown = phase_seconds - elapsed_seconds
-        return
-
-    remaining = elapsed_seconds - phase_seconds
-    helper.active = not helper.active
-    phase_seconds = (
-        helper.active_cooldown if helper.active else helper.inactive_cooldown
-    )
-    cycle_seconds = helper.active_cooldown + helper.inactive_cooldown
-    if cycle_seconds:
-        remaining %= cycle_seconds
-    while remaining >= phase_seconds:
-        remaining -= phase_seconds
-        helper.active = not helper.active
-        phase_seconds = (
-            helper.active_cooldown if helper.active else helper.inactive_cooldown
+    if elapsed_milliseconds < phase_milliseconds:
+        helper.active_duration = milliseconds_to_seconds(
+            phase_milliseconds - elapsed_milliseconds
         )
-    helper.cooldown = phase_seconds - remaining
+        return
+
+    remaining = elapsed_milliseconds - phase_milliseconds
+    helper.active_status = not helper.active_status
+    phase_milliseconds = seconds_to_milliseconds(
+        helper.active_cooldown if helper.active_status else helper.cooldown
+    )
+    cycle_milliseconds = seconds_to_milliseconds(
+        helper.active_cooldown + helper.cooldown
+    )
+    if cycle_milliseconds:
+        remaining %= cycle_milliseconds
+    while remaining >= phase_milliseconds:
+        remaining -= phase_milliseconds
+        helper.active_status = not helper.active_status
+        phase_milliseconds = seconds_to_milliseconds(
+            helper.active_cooldown if helper.active_status else helper.cooldown
+        )
+    helper.active_duration = milliseconds_to_seconds(
+        phase_milliseconds - remaining
+    )
 
 
-def _restore_helper_cooldown(
+def _restore_helper_active_duration(
     helper: Helper,
     record: dict,
     helper_name: str,
@@ -118,6 +146,7 @@ def _restore_helper_cooldown(
     cycles_when_unassigned: bool = False,
 ) -> None:
     if "ends_at" not in record:
+<<<<<<< Updated upstream
         if isinstance(helper, Assistant) and helper.assigned:
             _elapse_cycling_helper(helper, elapsed_seconds)
         elif cycles_when_unassigned and helper.cooldown > 0:
@@ -128,18 +157,30 @@ def _restore_helper_cooldown(
 
     ends_at = record["ends_at"]
     helper.cooldown = _remaining_seconds(record, helper_name, account_name, now)
+=======
+        helper.active_duration = 0
+        return
+
+    ends_at = record["ends_at"]
+    ends_at = _validated_end_timestamp(ends_at, helper_name, account_name)
+    helper.active_duration = _remaining_seconds(
+        ends_at, helper_name, account_name, now
+    )
+>>>>>>> Stashed changes
     if ends_at <= now:
         if not cycles_when_unassigned and (
             not isinstance(helper, Assistant) or not helper.assigned
         ):
-            helper.cooldown = 0
-            helper.active = False
+            helper.active_duration = 0
+            helper.active_status = False
             return
-        helper.active = not helper.active
-        helper.cooldown = (
-            helper.active_cooldown if helper.active else helper.inactive_cooldown
+        helper.active_status = not helper.active_status
+        helper.active_duration = (
+            helper.active_cooldown if helper.active_status else helper.cooldown
         )
-        _elapse_cycling_helper(helper, math.floor(now - ends_at))
+        _elapse_cycling_helper(
+            helper, seconds_to_milliseconds(now - ends_at)
+        )
 
 
 def _load_timed_boost(
@@ -162,6 +203,7 @@ def _load_timed_boost(
             f"{helper_name} active value for account {account_name!r} "
             "must be a boolean."
         )
+<<<<<<< Updated upstream
     cooldown = record.get("cooldown", 0)
     if isinstance(cooldown, bool) or not isinstance(cooldown, int) or cooldown < 0:
         raise ValueError(
@@ -170,6 +212,10 @@ def _load_timed_boost(
         )
     helper = helper_type(active=active, cooldown=cooldown)
     _restore_helper_cooldown(
+=======
+    helper = helper_type(active_status=active)
+    _restore_helper_active_duration(
+>>>>>>> Stashed changes
         helper,
         record,
         helper_name,
@@ -178,13 +224,13 @@ def _load_timed_boost(
         elapsed_seconds,
         cycles_when_unassigned,
     )
-    if helper.cooldown == 0:
-        helper.active = False
+    if helper.active_duration == 0:
+        helper.active_status = False
     return helper
 
 
 def _account_helpers(account: Account) -> List[Helper]:
-    return [
+    return list(filter(None, [
         account.builder_apprentice,
         account.lab_assistant,
         account.clock_tower,
@@ -193,7 +239,7 @@ def _account_helpers(account: Account) -> List[Helper]:
         account.lab_potion,
         account.study_soup,
         account.pet_potion,
-    ]
+    ]))
 
 
 def _sync_account_helpers(account: Account) -> None:
@@ -205,9 +251,9 @@ def _sync_account_helpers(account: Account) -> None:
                 and helper.assigned_timer is timer
             )
             active = (
-                assigned and helper.active
+                assigned and helper.active_status
                 if isinstance(helper, Assistant)
-                else helper.active
+                else helper.active_status
             )
             timer.sync_helper(
                 helper,
@@ -216,16 +262,27 @@ def _sync_account_helpers(account: Account) -> None:
             )
 
 
+<<<<<<< Updated upstream
 def _simulate_elapsed(account: Account, elapsed_seconds: int) -> None:
     if elapsed_seconds <= 0:
+=======
+def _simulate_elapsed(
+    account: Account, elapsed_milliseconds: int
+) -> None:
+    if elapsed_milliseconds <= 0:
+>>>>>>> Stashed changes
         _sync_account_helpers(account)
         for timer in account.timers:
             timer.recalculate_actual_time_left()
         return
 
     _sync_account_helpers(account)
-    remaining = elapsed_seconds
-    assistants = (account.builder_apprentice, account.lab_assistant)
+    remaining = elapsed_milliseconds
+    assistants = tuple(
+        helper
+        for helper in (account.builder_apprentice, account.lab_assistant)
+        if helper is not None
+    )
     boosts = (
         account.builder_potion,
         account.builder_bite,
@@ -237,44 +294,81 @@ def _simulate_elapsed(account: Account, elapsed_seconds: int) -> None:
         ticks = remaining
         for timer in account.timers:
             if timer.value > 0:
+                work_milliseconds = seconds_to_milliseconds(timer.value)
                 ticks = min(
                     ticks,
-                    (timer.value + timer.rate - 1) // timer.rate,
+                    (work_milliseconds + timer.rate - 1) // timer.rate,
                 )
         for helper in (*assistants, account.clock_tower):
+<<<<<<< Updated upstream
             if helper.cooldown > 0:
                 ticks = min(ticks, helper.cooldown)
+=======
+            if helper.active_duration > 0:
+                ticks = min(
+                    ticks,
+                    seconds_to_milliseconds(helper.active_duration),
+                )
+        if account.clock_tower.recharge_cooldown > 0:
+            ticks = min(
+                ticks,
+                seconds_to_milliseconds(account.clock_tower.recharge_cooldown),
+            )
+>>>>>>> Stashed changes
         for boost in boosts:
-            if boost.active and boost.cooldown > 0:
-                ticks = min(ticks, boost.cooldown)
+            if boost.active_status and boost.active_duration > 0:
+                ticks = min(
+                    ticks, seconds_to_milliseconds(boost.active_duration)
+                )
 
         for timer in account.timers:
-            timer.value = max(0, timer.value - timer.rate * ticks)
-            timer.actual_time_left = max(0, timer.actual_time_left - ticks)
+            timer.value = milliseconds_to_seconds(
+                max(
+                    0,
+                    seconds_to_milliseconds(timer.value) - timer.rate * ticks,
+                )
+            )
+            timer.actual_time_left = milliseconds_to_seconds(
+                max(
+                    0,
+                    seconds_to_milliseconds(timer.actual_time_left) - ticks,
+                )
+            )
 
         for assistant in assistants:
             if (
                 assistant.assigned_timer is not None
                 and assistant.assigned_timer.value == 0
             ):
-                assistant.cooldown = max(
-                    0, assistant.cooldown - (ticks - 1)
+                assistant.active_duration = milliseconds_to_seconds(
+                    max(
+                        0,
+                        seconds_to_milliseconds(assistant.active_duration)
+                        - ticks,
+                    )
                 )
                 assistant.assigned = False
                 assistant.assigned_timer = None
-                if assistant.active:
-                    assistant.active = False
-                    assistant.cooldown = assistant.inactive_cooldown
-            elif assistant.cooldown > 0:
-                assistant.cooldown -= ticks
-                if assistant.cooldown == 0 and assistant.assigned:
-                    assistant.active = not assistant.active
-                    assistant.cooldown = (
+                if assistant.active_status:
+                    assistant.active_status = False
+                    assistant.active_duration = assistant.cooldown
+            elif assistant.active_duration > 0:
+                assistant.active_duration = milliseconds_to_seconds(
+                    max(
+                        0,
+                        seconds_to_milliseconds(assistant.active_duration)
+                        - ticks,
+                    )
+                )
+                if assistant.active_duration == 0 and assistant.assigned:
+                    assistant.active_status = not assistant.active_status
+                    assistant.active_duration = (
                         assistant.active_cooldown
-                        if assistant.active
-                        else assistant.inactive_cooldown
+                        if assistant.active_status
+                        else assistant.cooldown
                     )
 
+<<<<<<< Updated upstream
         if account.clock_tower.cooldown > 0:
             account.clock_tower.cooldown -= ticks
             if account.clock_tower.cooldown == 0:
@@ -284,12 +378,37 @@ def _simulate_elapsed(account: Account, elapsed_seconds: int) -> None:
                     if account.clock_tower.active
                     else account.clock_tower.inactive_cooldown
                 )
+=======
+        if account.clock_tower.active_duration > 0:
+            account.clock_tower.active_duration = milliseconds_to_seconds(
+                max(
+                    0,
+                    seconds_to_milliseconds(account.clock_tower.active_duration)
+                    - ticks,
+                )
+            )
+            if account.clock_tower.active_duration == 0:
+                account.clock_tower.active_status = False
+        if account.clock_tower.recharge_cooldown > 0:
+            account.clock_tower.recharge_cooldown = milliseconds_to_seconds(
+                max(
+                    0,
+                    seconds_to_milliseconds(account.clock_tower.recharge_cooldown)
+                    - ticks,
+                )
+            )
+>>>>>>> Stashed changes
 
         for boost in boosts:
-            if boost.active:
-                boost.cooldown = max(0, boost.cooldown - ticks)
-                if boost.cooldown == 0:
-                    boost.active = False
+            if boost.active_status:
+                boost.active_duration = milliseconds_to_seconds(
+                    max(
+                        0,
+                        seconds_to_milliseconds(boost.active_duration) - ticks,
+                    )
+                )
+                if boost.active_duration == 0:
+                    boost.active_status = False
 
         remaining -= ticks
         _sync_account_helpers(account)
@@ -347,9 +466,20 @@ def load_accounts_from_records(records: object) -> List[Account]:
             raise ValueError(
                 f"Account {name!r} exported_at must be a non-negative timestamp."
             )
+<<<<<<< Updated upstream
         elif saved_at is None and exported_at is not None:
             elapsed_seconds = max(0, int(now - exported_at))
         helper_elapsed_seconds = elapsed_seconds if saved_at is None else 0
+=======
+
+        reference_time = saved_at if saved_at is not None else exported_at
+        simulation_milliseconds = (
+            seconds_to_milliseconds(max(0, now - reference_time))
+            if reference_time is not None
+            else 0
+        )
+        state_time = reference_time if reference_time is not None else now
+>>>>>>> Stashed changes
 
         tag = record.get("tag")
         if tag is not None and not isinstance(tag, str):
@@ -399,11 +529,15 @@ def load_accounts_from_records(records: object) -> List[Account]:
                         "must be a non-negative integer."
                     )
                 clock_tower = ClockTower(
+<<<<<<< Updated upstream
                     active=active,
                     cooldown=cooldown,
+=======
+                    active_status=active and available,
+>>>>>>> Stashed changes
                     active_cooldown_minutes=active_cooldown_minutes,
                 )
-                _restore_helper_cooldown(
+                _restore_helper_active_duration(
                     clock_tower,
                     tower_record,
                     "Clock Tower",
@@ -412,6 +546,25 @@ def load_accounts_from_records(records: object) -> List[Account]:
                     helper_elapsed_seconds,
                     cycles_when_unassigned=True,
                 )
+<<<<<<< Updated upstream
+=======
+                if clock_tower.active_duration == 0:
+                    clock_tower.active_status = False
+                if "recharge_ends_at" in tower_record:
+                    clock_tower.recharge_cooldown = _remaining_seconds(
+                        tower_record["recharge_ends_at"],
+                        "Clock Tower recharge",
+                        name,
+                        state_time,
+                        "end time",
+                    )
+                else:
+                    clock_tower.recharge_cooldown = 0
+                if not clock_tower.available:
+                    clock_tower.active_status = False
+                    clock_tower.active_duration = 0
+                    clock_tower.recharge_cooldown = 0
+>>>>>>> Stashed changes
 
             for category in SUBCATEGORIES[village]:
                 category_record = village_record.get(category)
@@ -420,14 +573,17 @@ def load_accounts_from_records(records: object) -> List[Account]:
                 assistant: Optional[Assistant] = None
                 helper_record = {}
                 if village == "Home Village" and category == "Building":
-                    helper_name = "Builder Apprentice"
-                    helper_type = BuilderApprentice
                     if not isinstance(category_record, dict):
                         raise ValueError(
                             f"Account {name!r} must define Home Village Building data."
                         )
                     timer_records = category_record.get("timers")
-                    helper_record = category_record.get("builder_apprentice", {})
+                    if "builder_apprentice" in category_record:
+                        helper_name = "Builder Apprentice"
+                        helper_type = BuilderApprentice
+                        helper_record = category_record["builder_apprentice"]
+                    else:
+                        builder_apprentice = None
                     builder_potion = _load_timed_boost(
                         category_record.get("builder_potion", {}),
                         "Builder Potion",
@@ -491,12 +647,12 @@ def load_accounts_from_records(records: object) -> List[Account]:
                     values = _load_assistant(helper_record, helper_name, name)
                     active, assigned, cooldown, multiplier = values
                     helper = helper_type(
-                        active=active,
+                        active_status=active,
                         assigned=assigned,
                         cooldown=cooldown,
                         multiplier=multiplier,
                     )
-                    _restore_helper_cooldown(
+                    _restore_helper_active_duration(
                         helper,
                         helper_record,
                         helper_name,
@@ -544,7 +700,20 @@ def load_accounts_from_records(records: object) -> List[Account]:
                                 f"for account {name!r} must have a non-negative "
                                 "end timestamp."
                             )
+<<<<<<< Updated upstream
                         remaining = max(0, math.ceil(ends_at - now))
+=======
+                        if reference_time is not None:
+                            remaining = milliseconds_to_seconds(
+                                seconds_to_milliseconds(
+                                    ends_at - reference_time
+                                )
+                            )
+                        else:
+                            remaining = milliseconds_to_seconds(
+                                seconds_to_milliseconds(ends_at - now)
+                            )
+>>>>>>> Stashed changes
                     else:
                         if (
                             isinstance(value, bool)
@@ -567,6 +736,11 @@ def load_accounts_from_records(records: object) -> List[Account]:
                         village=village,
                         category=category,
                     )
+<<<<<<< Updated upstream
+=======
+                    timer.expected_end_at = ends_at
+                    timer.actual_end_at = ends_at
+>>>>>>> Stashed changes
                     timers.append(timer)
                     category_timers.append(timer)
 
@@ -609,9 +783,9 @@ def load_accounts_from_records(records: object) -> List[Account]:
                     ):
                         assistant.assigned = False
                         assistant.assigned_timer = None
-                        if assistant.active:
-                            assistant.active = False
-                            assistant.cooldown = assistant.inactive_cooldown
+                        if assistant.active_status:
+                            assistant.active_status = False
+                            assistant.active_duration = assistant.cooldown
 
         account = Account(
             name=name,
@@ -626,15 +800,214 @@ def load_accounts_from_records(records: object) -> List[Account]:
             study_soup=study_soup,
             pet_potion=pet_potion,
         )
+<<<<<<< Updated upstream
         if saved_at is not None:
             _simulate_elapsed(account, simulation_seconds)
+=======
+        if reference_time is not None:
+            _simulate_elapsed(account, simulation_milliseconds)
+            for timer in account.timers:
+                timer.recalculate_actual_time_left(
+                    update_actual_end_at=True
+                )
+>>>>>>> Stashed changes
         accounts.append(account)
 
     return accounts
 
 
+<<<<<<< Updated upstream
 def _serialize_timer(timer: Timer) -> dict:
     return {"name": timer.name, "value": max(0, timer.value)}
+=======
+def synchronize_accounts_from_saved_end_times(
+    accounts: List[Account],
+    file_path: Optional[Union[str, Path]] = None,
+) -> float:
+    """Advance all account state by shared timer drift from the saved data."""
+    path = Path(file_path) if file_path is not None else _default_data_path()
+    try:
+        with path.open("r", encoding="utf-8") as data_file:
+            document = json.load(data_file)
+    except FileNotFoundError:
+        return 0
+
+    records = document.get("accounts") if isinstance(document, dict) else document
+    if not isinstance(records, list):
+        raise ValueError("The timer data must contain a list of accounts.")
+    if len(records) != len(accounts):
+        return 0
+
+    now = time.time()
+    drifts: List[float] = []
+    timer_groups = (
+        ("Home Village", "Building"),
+        ("Home Village", "Lab"),
+        ("Home Village", "Pet"),
+        ("Builder Base", "Building"),
+        ("Builder Base", "Lab"),
+    )
+    for account, record in zip(accounts, records):
+        if not isinstance(record, dict):
+            raise ValueError("Saved account data must contain objects.")
+        if record.get("name") != account.name or record.get("tag") != account.tag:
+            return 0
+
+        grouped_timers = {
+            group: [
+                timer
+                for timer in account.timers
+                if timer.village == group[0] and timer.category == group[1]
+            ]
+            for group in timer_groups
+        }
+        if sum(map(len, grouped_timers.values())) != len(account.timers):
+            return 0
+
+        for village, category in timer_groups:
+            village_record = record.get(village)
+            if not isinstance(village_record, dict):
+                raise ValueError(f"Saved account {account.name!r} has invalid village data.")
+            category_record = village_record.get(category)
+            timer_records = (
+                category_record.get("timers")
+                if isinstance(category_record, dict)
+                else category_record
+            )
+            timers = grouped_timers[(village, category)]
+            if not isinstance(timer_records, list):
+                raise ValueError(
+                    f"Saved timer data for {village!r} / {category} "
+                    f"for account {account.name!r} must be a list."
+                )
+            if len(timer_records) != len(timers):
+                return 0
+            for timer, timer_record in zip(timers, timer_records):
+                if not isinstance(timer_record, dict):
+                    raise ValueError("Saved timer data must contain objects.")
+                if timer_record.get("name") != timer.name:
+                    return 0
+                if timer.actual_time_left <= 0:
+                    continue
+                saved_end = timer_record.get(
+                    "end_at", timer_record.get("ends_at")
+                )
+                if saved_end is None:
+                    return 0
+                saved_end = _validated_end_timestamp(
+                    saved_end, timer.name, account.name
+                )
+                drifts.append(timer.expected_end_at - saved_end)
+
+        helper_records = (
+            (
+                (
+                    account.builder_apprentice,
+                    record.get("Home Village", {}).get("Building", {}).get(
+                        "builder_apprentice"
+                    ),
+                    "Builder Apprentice",
+                    "ends_at",
+                ),
+            )
+            if account.builder_apprentice is not None
+            else ()
+        ) + (
+            (
+                account.lab_assistant,
+                record.get("Home Village", {}).get("Lab", {}).get(
+                    "lab_assistant"
+                ),
+                "Lab Assistant",
+                "ends_at",
+            ),
+            (
+                account.builder_potion,
+                record.get("Home Village", {}).get("Building", {}).get(
+                    "builder_potion"
+                ),
+                "Builder Potion",
+                "ends_at",
+            ),
+            (
+                account.builder_bite,
+                record.get("Home Village", {}).get("Building", {}).get(
+                    "builder_bite"
+                ),
+                "Builder Bite",
+                "ends_at",
+            ),
+            (
+                account.lab_potion,
+                record.get("Home Village", {}).get("Lab", {}).get("lab_potion"),
+                "Lab Potion",
+                "ends_at",
+            ),
+            (
+                account.study_soup,
+                record.get("Home Village", {}).get("Lab", {}).get("study_soup"),
+                "Study Soup",
+                "ends_at",
+            ),
+            (
+                account.pet_potion,
+                record.get("Home Village", {}).get("Pet", {}).get("pet_potion"),
+                "Pet Potion",
+                "ends_at",
+            ),
+            (
+                account.clock_tower,
+                record.get("Builder Base", {}).get("clock_tower"),
+                "Clock Tower",
+                "ends_at",
+            ),
+            (
+                account.clock_tower,
+                record.get("Builder Base", {}).get("clock_tower"),
+                "Clock Tower recharge",
+                "recharge_ends_at",
+            ),
+        )
+        for helper, helper_record, helper_name, end_field in helper_records:
+            cooldown = (
+                helper.recharge_cooldown
+                if end_field == "recharge_ends_at"
+                else helper.active_duration
+            )
+            if cooldown <= 0:
+                continue
+            if not isinstance(helper_record, dict):
+                return 0
+            saved_end = helper_record.get(end_field)
+            if saved_end is None:
+                return 0
+            saved_end = _validated_end_timestamp(
+                saved_end, helper_name, account.name
+            )
+            drifts.append(now + cooldown - saved_end)
+
+    if not drifts:
+        return 0
+    minimum_drift = min(drifts)
+    if minimum_drift <= 3:
+        return 0
+
+    elapsed_milliseconds = seconds_to_milliseconds(minimum_drift)
+    if elapsed_milliseconds <= 0:
+        return 0.0
+    for account in accounts:
+        _simulate_elapsed(account, elapsed_milliseconds)
+        for timer in account.timers:
+            timer.recalculate_actual_time_left(update_actual_end_at=True)
+    return milliseconds_to_seconds(elapsed_milliseconds)
+
+
+def _serialize_timer(timer: Timer, saved_at: float) -> dict:
+    return {
+        "name": timer.name,
+        "end_at": saved_at + max(0, timer.value),
+    }
+>>>>>>> Stashed changes
 
 
 def _serialize_assistant(
@@ -642,9 +1015,13 @@ def _serialize_assistant(
     category_timers: List[Timer],
 ) -> dict:
     record = {
-        "active": assistant.active,
+        "active": assistant.active_status,
         "assigned": assistant.assigned,
+<<<<<<< Updated upstream
         "cooldown": max(0, assistant.cooldown),
+=======
+        "ends_at": saved_at + max(0, assistant.active_duration),
+>>>>>>> Stashed changes
         "multiplier": assistant.multiplier,
     }
     if assistant.assigned_timer is not None:
@@ -666,8 +1043,16 @@ def _serialize_assistant(
     return record
 
 
+<<<<<<< Updated upstream
 def _serialize_timed_boost(boost: TimedBoost) -> dict:
     return {"active": boost.active, "cooldown": max(0, boost.cooldown)}
+=======
+def _serialize_timed_boost(boost: TimedBoost, saved_at: float) -> dict:
+    return {
+        "active": boost.active_status,
+        "ends_at": saved_at + max(0, boost.active_duration),
+    }
+>>>>>>> Stashed changes
 
 
 def save_accounts(
@@ -705,10 +1090,27 @@ def save_accounts(
             if timer.village == "Builder Base" and timer.category == "Lab"
         ]
 
+        building_record = {
+            "tracking": account.section_tracking.get(
+                "Home Village/Building", True
+            ),
+            "timers": [_serialize_timer(timer, now) for timer in home_building],
+            "builder_potion": _serialize_timed_boost(
+                account.builder_potion, now
+            ),
+            "builder_bite": _serialize_timed_boost(
+                account.builder_bite, now
+            ),
+        }
+        if account.builder_apprentice is not None:
+            building_record["builder_apprentice"] = _serialize_assistant(
+                account.builder_apprentice, home_building, now
+            )
         record = {
             "name": account.name,
             "saved_at": now,
             "Home Village": {
+<<<<<<< Updated upstream
                 "Building": {
                     "timers": [
                         _serialize_timer(timer) for timer in home_building
@@ -723,6 +1125,15 @@ def save_accounts(
                 },
                 "Lab": {
                     "timers": [_serialize_timer(timer) for timer in home_lab],
+=======
+                "tracking": account.section_tracking.get("Home Village", True),
+                "Building": building_record,
+                "Lab": {
+                    "tracking": account.section_tracking.get(
+                        "Home Village/Lab", True
+                    ),
+                    "timers": [_serialize_timer(timer, now) for timer in home_lab],
+>>>>>>> Stashed changes
                     "lab_assistant": _serialize_assistant(
                         account.lab_assistant, home_lab
                     ),
@@ -730,23 +1141,46 @@ def save_accounts(
                     "study_soup": _serialize_timed_boost(account.study_soup),
                 },
                 "Pet": {
+<<<<<<< Updated upstream
                     "timers": [_serialize_timer(timer) for timer in home_pet],
                     "pet_potion": _serialize_timed_boost(account.pet_potion),
+=======
+                    "tracking": account.section_tracking.get("Home Village/Pet", True),
+                    "timers": [_serialize_timer(timer, now) for timer in home_pet],
+                    "pet_potion": _serialize_timed_boost(
+                        account.pet_potion, now
+                    ),
+>>>>>>> Stashed changes
                 },
             },
             "Builder Base": {
                 "clock_tower": {
+<<<<<<< Updated upstream
                     "active": account.clock_tower.active,
                     "cooldown": max(0, account.clock_tower.cooldown),
+=======
+                    "available": account.clock_tower.available,
+                    "active": account.clock_tower.active_status,
+                    "ends_at": now + max(0, account.clock_tower.active_duration),
+                    "recharge_ends_at": now
+                    + max(0, account.clock_tower.recharge_cooldown),
+>>>>>>> Stashed changes
                     "active_cooldown_minutes": account.clock_tower.active_cooldown_minutes,
                 },
                 "Building": {
                     "timers": [
-                        _serialize_timer(timer) for timer in builder_building
+                        _serialize_timer(timer, now) for timer in builder_building
                     ]
                 },
                 "Lab": {
+<<<<<<< Updated upstream
                     "timers": [_serialize_timer(timer) for timer in builder_lab]
+=======
+                    "tracking": account.section_tracking.get(
+                        "Builder Base/Lab", True
+                    ),
+                    "timers": [_serialize_timer(timer, now) for timer in builder_lab]
+>>>>>>> Stashed changes
                 },
             },
         }
@@ -765,7 +1199,27 @@ def save_accounts(
             delete=False,
         ) as data_file:
             temporary_path = Path(data_file.name)
+<<<<<<< Updated upstream
             json.dump(records, data_file, indent=2, ensure_ascii=False)
+=======
+            json.dump(
+                {
+                    "accounts": records,
+                    "settings": {
+                        "dark_mode": settings.dark_mode,
+                        "track_boosts": settings.track_boosts,
+                        "show_precalculated_durations": (
+                            settings.show_precalculated_durations
+                        ),
+                        "show_full_durations": settings.show_full_durations,
+                        "low_power_mode": settings.low_power_mode,
+                    },
+                },
+                data_file,
+                indent=2,
+                ensure_ascii=False,
+            )
+>>>>>>> Stashed changes
             data_file.write("\n")
         os.replace(temporary_path, path)
     finally:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+import time
 from typing import ClassVar, Optional
 
 VILLAGES = ("Home Village", "Builder Base")
@@ -34,20 +35,28 @@ class Timer:
     )
 <<<<<<< Updated upstream
     actual_time_left: int = field(init=False, compare=False)
+<<<<<<< HEAD
 =======
     actual_time_left: float = field(init=False, compare=False)
     expected_end_at: float = field(init=False, compare=False)
     actual_end_at: float = field(init=False, compare=False)
 >>>>>>> Stashed changes
+=======
+    end_at: float = field(init=False, compare=False)
+>>>>>>> efe6a706f3ba25d28c0ed3d160e3d43e020f3277
 
     def __post_init__(self) -> None:
         self.value = milliseconds_to_seconds(seconds_to_milliseconds(self.value))
         self.actual_time_left = self.value
+<<<<<<< HEAD
 <<<<<<< Updated upstream
 =======
         self.expected_end_at = time.time() + max(0, self.value)
         self.actual_end_at = self.expected_end_at
 >>>>>>> Stashed changes
+=======
+        self.end_at = time.time() + max(0, self.value)
+>>>>>>> efe6a706f3ba25d28c0ed3d160e3d43e020f3277
 
     @property
     def rate(self) -> int:
@@ -55,8 +64,13 @@ class Timer:
 
     def advance(self, elapsed_milliseconds: int = MILLISECONDS_PER_SECOND) -> None:
         if self.value > 0:
+<<<<<<< HEAD
 <<<<<<< Updated upstream
             self.value = max(0, self.value - self.rate)
+=======
+            rate = self.rate
+            self.value = max(0, self.value - rate)
+>>>>>>> efe6a706f3ba25d28c0ed3d160e3d43e020f3277
             self.actual_time_left = max(0, self.actual_time_left - 1)
 =======
             self.value = milliseconds_to_seconds(
@@ -323,11 +337,16 @@ class LabAssistant(Assistant):
 @dataclass
 class ClockTower(TimedBoost):
     active_cooldown_minutes: int = 30
+<<<<<<< HEAD
 <<<<<<< Updated upstream
 =======
     recharge_cooldown: float = 0.0
     available: bool = True
 >>>>>>> Stashed changes
+=======
+    recharge_cooldown: int = 0
+    available: bool = True
+>>>>>>> efe6a706f3ba25d28c0ed3d160e3d43e020f3277
 
     multiplier: int = field(default=9, init=False)
 
@@ -404,3 +423,6 @@ class Account:
     study_soup: StudySoup = field(default_factory=StudySoup)
     pet_potion: PetPotion = field(default_factory=PetPotion)
     tag: Optional[str] = None
+    group: Optional[str] = None
+    notes: str = ""
+    section_tracking: dict[str, bool] = field(default_factory=dict)

@@ -1,0 +1,10 @@
+{
+  "accounts": [],
+  "settings": {
+    "low_power_mode": false,
+    "dark_mode": false,
+    "track_boosts": false,
+    "show_precalculated_durations": true,
+    "show_full_durations": false
+  }
+}

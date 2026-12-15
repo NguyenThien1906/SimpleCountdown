@@ -1,0 +1,154 @@
+{
+  "name_list_a": [
+    "Alpha",
+    "Beta",
+    "Gamma",
+    "Delta",
+    "Omega"
+  ],
+  "name_list_b": [
+    "One",
+    "Two",
+    "Three",
+    "Four",
+    "Five"
+  ],
+  "name_list_type": [],
+  "timers": [
+    {
+      "name": "Timer 1",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    },
+    {
+      "name": "Timer 2",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    },
+    {
+      "name": "Timer 3",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    },
+    {
+      "name": "Timer 4",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    },
+    {
+      "name": "Timer 5",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    },
+    {
+      "name": "Timer 6",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    },
+    {
+      "name": "Timer 7",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    },
+    {
+      "name": "Timer 8",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    },
+    {
+      "name": "Timer 9",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    },
+    {
+      "name": "Timer 10",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    },
+    {
+      "name": "Timer 11",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    },
+    {
+      "name": "Timer 12",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    },
+    {
+      "name": "Timer 13",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    },
+    {
+      "name": "Timer 14",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    },
+    {
+      "name": "Timer 15",
+      "upgrade": null,
+      "type": null,
+      "end_ts": 1797306419,
+      "disabled": false,
+      "note": "",
+      "resource": "Empty"
+    }
+  ]
+}

@@ -1,0 +1,306 @@
+{
+  "accounts": [
+    {
+      "name": "N (check)",
+      "saved_at": 1797305920.70904,
+      "notes": "hello world hey",
+      "Home Village": {
+        "tracking": true,
+        "Building": {
+          "tracking": true,
+          "timers": [
+            {
+              "name": "Gold Storage",
+              "end_at": 1797259085
+            },
+            {
+              "name": "Air Defense",
+              "end_at": 1797378713.8310628
+            },
+            {
+              "name": "Multi-Archer Tower",
+              "end_at": 1797745922.663838
+            },
+            {
+              "name": "Multi-Archer Tower",
+              "end_at": 1797530906.6228254
+            },
+            {
+              "name": "Multi-Archer Tower",
+              "end_at": 1797503279.0462072
+            },
+            {
+              "name": "Air Defense",
+              "end_at": 1797407779.8227406
+            }
+          ],
+          "builder_apprentice": {
+            "active": false,
+            "assigned": false,
+            "ends_at": 1797305920.70904,
+            "multiplier": 3
+          },
+          "builder_potion": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          },
+          "builder_bite": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          }
+        },
+        "Lab": {
+          "tracking": true,
+          "timers": [
+            {
+              "name": "Balloon Research",
+              "end_at": 1798081683
+            }
+          ],
+          "lab_assistant": {
+            "active": false,
+            "assigned": true,
+            "ends_at": 1797345229.70904,
+            "multiplier": 1,
+            "assigned_timer": {
+              "index": 0,
+              "name": "Balloon Research"
+            }
+          },
+          "lab_potion": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          },
+          "study_soup": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          }
+        },
+        "Pet": {
+          "tracking": true,
+          "timers": [
+            {
+              "name": "Mighty Yak",
+              "end_at": 1797446890
+            }
+          ],
+          "pet_potion": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          }
+        }
+      },
+      "Builder Base": {
+        "tracking": true,
+        "clock_tower": {
+          "available": true,
+          "active": false,
+          "ends_at": 1797305920.70904,
+          "recharge_ends_at": 1797305920.70904,
+          "active_cooldown_minutes": 32
+        },
+        "Building": {
+          "tracking": true,
+          "timers": [
+            {
+              "name": "Crusher",
+              "end_at": 1797856820
+            },
+            {
+              "name": "Free builder #2",
+              "end_at": 1797236560
+            },
+            {
+              "name": "Free builder #3",
+              "end_at": 1797236560
+            }
+          ]
+        },
+        "Lab": {
+          "tracking": true,
+          "timers": [
+            {
+              "name": "Free Lab",
+              "end_at": 1797236560
+            }
+          ]
+        }
+      },
+      "group": "Steak",
+      "tag": "#Y20QV9PLC"
+    },
+    {
+      "name": "N",
+      "saved_at": 1797305920.70904,
+      "notes": "stuff",
+      "Home Village": {
+        "tracking": true,
+        "Building": {
+          "tracking": true,
+          "timers": [
+            {
+              "name": "Squad Barracks",
+              "end_at": 1795195939.1727836
+            }
+          ],
+          "builder_apprentice": {
+            "active": false,
+            "assigned": false,
+            "ends_at": 1797305920.70904,
+            "multiplier": 1
+          },
+          "builder_potion": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          },
+          "builder_bite": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          }
+        },
+        "Lab": {
+          "tracking": true,
+          "timers": [
+            {
+              "name": "Barbarian Research",
+              "end_at": 1795161557
+            }
+          ],
+          "lab_assistant": {
+            "active": false,
+            "assigned": false,
+            "ends_at": 1797305920.70904,
+            "multiplier": 1
+          },
+          "lab_potion": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          },
+          "study_soup": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          }
+        },
+        "Pet": {
+          "tracking": true,
+          "timers": [],
+          "pet_potion": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          }
+        }
+      },
+      "Builder Base": {
+        "tracking": true,
+        "clock_tower": {
+          "available": false,
+          "active": false,
+          "ends_at": 1797305920.70904,
+          "recharge_ends_at": 1797305920.70904,
+          "active_cooldown_minutes": 0
+        },
+        "Building": {
+          "tracking": true,
+          "timers": [
+            {
+              "name": "Builder Hall",
+              "end_at": 1795157995
+            }
+          ]
+        },
+        "Lab": {
+          "tracking": true,
+          "timers": []
+        }
+      },
+      "group": "Steak",
+      "tag": "#G2PJJLY08"
+    },
+    {
+      "name": "thing",
+      "saved_at": 1797305920.70904,
+      "notes": "",
+      "Home Village": {
+        "tracking": true,
+        "Building": {
+          "tracking": true,
+          "timers": [
+            {
+              "name": "o.p",
+              "end_at": 1796154757.331226
+            },
+            {
+              "name": "o.p",
+              "end_at": 1796154757.331226
+            }
+          ],
+          "builder_apprentice": {
+            "active": false,
+            "assigned": false,
+            "ends_at": 1797305920.70904,
+            "multiplier": 8
+          },
+          "builder_potion": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          },
+          "builder_bite": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          }
+        },
+        "Lab": {
+          "tracking": true,
+          "timers": [],
+          "lab_assistant": {
+            "active": false,
+            "assigned": false,
+            "ends_at": 1797305920.70904,
+            "multiplier": 1
+          },
+          "lab_potion": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          },
+          "study_soup": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          }
+        },
+        "Pet": {
+          "tracking": true,
+          "timers": [],
+          "pet_potion": {
+            "active": false,
+            "ends_at": 1797305920.70904
+          }
+        }
+      },
+      "Builder Base": {
+        "tracking": true,
+        "clock_tower": {
+          "available": true,
+          "active": false,
+          "ends_at": 1797305920.70904,
+          "recharge_ends_at": 1797305920.70904,
+          "active_cooldown_minutes": 30
+        },
+        "Building": {
+          "tracking": true,
+          "timers": []
+        },
+        "Lab": {
+          "tracking": true,
+          "timers": []
+        }
+      }
+    }
+  ],
+  "settings": {
+    "low_power_mode": false,
+    "dark_mode": true,
+    "track_boosts": true,
+    "show_precalculated_durations": true,
+    "show_full_durations": true
+  }
+}
